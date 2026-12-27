@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.models import Decision
+
+NO_NUL = r"^[^\x00]*$"  # text that PostgreSQL can store
 
 
 class _Orm(BaseModel):
@@ -27,8 +30,9 @@ class DecisionIn(BaseModel):
     """BR-21 request body. The 10-character Keep note rule is checked in the service."""
 
     decision: Decision
-    reviewer: str = Field(min_length=1, max_length=255)
-    note: str = Field(default="", max_length=2000)
+    # No NUL characters: PostgreSQL text cannot store them (found by Schemathesis as a 500).
+    reviewer: str = Field(min_length=1, max_length=255, pattern=NO_NUL)
+    note: str = Field(default="", max_length=2000, pattern=NO_NUL)
 
 
 class AgentListItem(_Orm):
@@ -124,3 +128,9 @@ class DataQualityOut(BaseModel):
     exemption_issue_counts: dict[str, int]
     valid_exemptions: int
     exemptions: list[ExemptionOut]
+
+
+class ErrorOut(BaseModel):
+    """Every error body. ``detail`` is a message, or FastAPI's list of field errors on 422."""
+
+    detail: str | list[dict[str, Any]]

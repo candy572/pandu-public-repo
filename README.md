@@ -12,7 +12,8 @@ supplied data is in [`results/summary.json`](results/summary.json).
 | Backend | Python 3.12 · FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL 16 |
 | Frontend | React 18 · TypeScript · Vite · React Router |
 | Ops | Docker Compose · GitHub Actions (tests on PostgreSQL, browser E2E, pip-audit, npm audit, Trivy) |
-| Tests | 473 backend tests on PostgreSQL (every BR-xx, an independent spec oracle on 300 random data packs, API, hostile input) · 9 Playwright browser tests · 3 frontend tests · 97% coverage |
+| Tests | 480 backend tests on PostgreSQL (every BR-xx, an independent spec oracle on 300 random data packs, API, hostile input) · 9 Playwright browser tests · 3 frontend tests · 97% coverage |
+| Security | 10 Docker Hub tools: gitleaks, semgrep, hadolint, Trivy (config, deps, images), Schemathesis API fuzzing, OWASP ZAP passive + active, k6 load ([report](docs/testing/security-testing.md)) |
 | Docs | [`docs/`](docs/README.md): how-to guides (run, test, build, deploy, operate), architecture + UML, coding standards, test plan and report |
 
 ---
@@ -56,6 +57,7 @@ copy `.env.example` to `.env` and edit it.
 | `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | `fleetwatch` | Database created by compose. Change the password outside local use |
 | `AUTO_IMPORT_DIR` | `/data` in compose, empty otherwise | Folder imported on start-up when the register is empty |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` |
+| `WEB_CONCURRENCY` | `4` | API worker processes (uvicorn), about one per CPU core |
 | `CORS_ORIGINS` | `http://localhost:8080` | Comma-separated origins allowed to call the API directly |
 | `MAX_UPLOAD_MB` | `10` | Size limit per uploaded CSV |
 | `API_PORT` / `WEB_PORT` | `8000` / `8080` | Host ports |
@@ -90,34 +92,25 @@ npm run dev                                             # http://localhost:5173,
 
 ## 4. Tests and quality checks
 
-Full guide: [`docs/how-to/run-tests.md`](docs/how-to/run-tests.md). Latest results: [`docs/testing/test-report.md`](docs/testing/test-report.md).
+**Only Docker is needed:** every test level runs in a container from a pinned image.
+For a guided, step-by-step run see **[§ 10 Hands-on: test it on your laptop](#10-hands-on-test-it-on-your-laptop)**.
 
-```bash
-# Backend on a throw-away PostgreSQL 16 in Docker (same as CI)
-./scripts/test-backend.sh            # Windows: .\scripts\test-backend.ps1
+| Level | Command | What it proves |
+|---|---|---|
+| Backend unit, golden, spec oracle, API (on PostgreSQL 16) | `docker compose -f docker-compose.test.yml run --rm backend-tests` | Every BR-xx and §6 edge case; §8 summary; an independent oracle on 300 random dirty packs; every endpoint with hostile input |
+| Frontend unit, type-check, build, `npm audit` | `docker compose -f docker-compose.test.yml run --rm frontend-tests` | Formatting helpers; the bundle compiles |
+| Browser end-to-end (Playwright, Chromium) | `docker compose -f docker-compose.test.yml run --rm e2e` (stack must be up) | Every §7 screen and US-1..US-8 |
+| Security, fuzzing, load | `.\scripts\security-scan.ps1` (macOS/Linux: `./scripts/security-scan.sh`) | Secrets, SAST, Dockerfile and IaC lint, CVEs, API fuzzing, OWASP ZAP passive and active scans, k6 load |
 
-# Backend without Docker (SQLite fallback; one PostgreSQL-only test is skipped)
-cd backend && pytest
+Details: [run the tests](docs/how-to/run-tests.md) · [security testing](docs/testing/security-testing.md) ·
+[test strategy](docs/testing/test-strategy.md) · [latest test report](docs/testing/test-report.md).
 
-# Lint and audits
-cd backend && ruff check app tests alembic && pip-audit -r requirements.txt
-cd frontend && npm test && npm run build && npm audit --omit=dev
+**Without Docker** (Python 3.12 venv, see §3): `cd backend && pytest` runs the same backend suite
+on a temporary SQLite file (one PostgreSQL-only concurrency test is skipped);
+`./scripts/test-backend.sh` (Windows `.\scripts\test-backend.ps1`) runs it on a throw-away
+PostgreSQL instead.
 
-# Browser end-to-end, against a running stack
-docker compose up -d --build --wait
-pip install -r e2e/requirements.txt && python -m playwright install chromium
-pytest e2e -p no:cacheprovider
-```
-
-**What the tests cover**
-
-- `test_cleaning.py`, `test_dedupe_and_ladder.py`, `test_people_scoring.py`: one class per BR-xx, every edge case and stage boundary in §6, the spec's worked example (55, High).
-- `test_pipeline_golden.py`: the whole engine on `data/` equals `results/summary.json`, value by value.
-- `test_spec_oracle.py`: an **independent re-implementation of §6** (`spec_oracle.py`) must agree with the engine on the supplied data and on **300 random dirty data packs**. This guards against a fresh data pack at interview (§10).
-- `test_api.py`, `test_api_edge.py`: every endpoint through real Alembic migrations, plus hostile input (bad enums, paging, oversized and non-UTF-8 uploads, CSV formula injection, concurrent imports).
-- `e2e/test_ui.py`: every §7 screen and US-1..US-8 in Chromium.
-
-CI (`.github/workflows/ci.yml`) runs all of this on every push.
+CI (`.github/workflows/ci.yml`) runs all of the above on every push.
 
 ## 5. Regenerating `results/summary.json`
 
@@ -243,3 +236,91 @@ with the questions asked is in [`docs/assumptions-and-decisions.md`](docs/assump
 | Start from scratch | `docker compose down -v && docker compose up --build` |
 | Anything else | [`docs/how-to/operate.md`](docs/how-to/operate.md) |
 | `ModuleNotFoundError: app` when running `alembic` | Run it from the `backend/` folder |
+
+## 10. Hands-on: test it on your laptop
+
+About 20 minutes. Every command runs in **Windows PowerShell** from the repo folder. On
+macOS/Linux use the same commands with `/` instead of `\` and the `.sh` scripts.
+
+### Step 0. What you need
+
+| Tool | Why | Check |
+|---|---|---|
+| Docker Desktop, running, with **4 GB+ memory** (Settings, then Resources) | Runs the app, the database and every test tool | `docker version` shows a *Server* section |
+| Git | To clone the repo | `git --version` |
+
+Nothing else. Python, Node, Playwright, ZAP, Trivy and the rest come as Docker images. The
+first run downloads about 3 GB of images; later runs are quick.
+
+### Step 1. Get the code and start the app
+
+```powershell
+git clone <this-repo> fleetwatch
+cd fleetwatch
+docker compose up -d --build --wait     # ~2 min first time; ends when all 3 containers are healthy
+docker compose ps                       # db, api, web: all "healthy"
+```
+
+Open **http://localhost:8080**. The supplied data was imported automatically.
+
+### Step 2. Try it by hand (5 minutes)
+
+| Do this | You should see |
+|---|---|
+| **Dashboard** | 300 agents, 33 orphaned, queue 188, credits 425,600 ($4,256.00), reclaimable $1,693.50 |
+| **Register**: Stage = Retire | 58 agents. Then click the **Risk** header twice: highest first (100) |
+| Search `agt-0092`, open it | Stage *Data issue*, issues `NO_USABLE_DATES` …, the score breakdown adds up to 15 |
+| **Review queue**: Decide on the first row, enter your name, choose **Keep** with the note "short" | Refused: Keep needs a 10-character note |
+| Same row, **Retire** | The row leaves the queue. The dashboard numbers do **not** change (BR-21) |
+| **Data quality** | 311 rows read, 11 duplicates, issue counts, 13 exemptions with status |
+| **Import**: upload the 4 files in `data\` again | "done". Your decision is still on the agent |
+| http://localhost:8000/docs | Swagger UI: try any endpoint, e.g. `GET /api/agents?stage=Bogus` gives 422 |
+
+The full manual checklist is in [docs/testing/manual-test-plan.md](docs/testing/manual-test-plan.md).
+
+### Step 3. Run the automated tests
+
+```powershell
+docker compose -f docker-compose.test.yml run --rm backend-tests    # ~1 min: expect "480 passed", coverage 97%
+docker compose -f docker-compose.test.yml run --rm frontend-tests   # expect "3 passed", "built", "0 vulnerabilities"
+docker compose -f docker-compose.test.yml run --rm e2e              # expect "9 passed"; screenshots in docs\screenshots\
+docker compose -f docker-compose.test.yml down                      # remove the test database
+```
+
+Run one backend file or test:
+`docker compose -f docker-compose.test.yml run --rm -e PYTEST_ARGS="tests/test_api_edge.py -k nul" backend-tests`.
+
+### Step 4. Run the security, fuzz and load tests
+
+```powershell
+.\scripts\security-scan.ps1            # all 10 tools, ~10 min. Or: -Mode static / -Mode dynamic
+```
+
+Each tool prints `PASS` or `FAIL`. Logs go to `reports\<tool>.log`, and the ZAP HTML reports to
+`reports\zap\baseline.html` and `reports\zap\api-scan.html` (open them in a browser). Run a
+single tool with `docker compose -f docker-compose.security.yml run --rm <tool>`.
+The tools are listed in [docs/testing/security-testing.md](docs/testing/security-testing.md).
+
+If PowerShell refuses to run scripts, allow them for this window only:
+`Set-ExecutionPolicy -Scope Process Bypass`.
+
+### Step 5. Reset when you are done
+
+The browser tests and the scanners import files and record decisions. Return to a clean,
+freshly imported register with:
+
+```powershell
+docker compose down -v; docker compose up -d --wait
+```
+
+Stop everything: `docker compose down -v`.
+
+### If something goes wrong
+
+| Problem | Fix |
+|---|---|
+| `port is already allocated` (8080, 8000 or 5433) | Stop what uses it, or set `WEB_PORT` / `API_PORT` in a `.env` file |
+| `network fleetwatch_default not found` | Start the app first (Step 1): e2e and the dynamic scanners attach to it |
+| e2e or k6 fail right after other tests | Reset the data (Step 5), then re-run. They expect the supplied data pack |
+| A scanner is slow on its first run | It is downloading its image or vulnerability database. Later runs use the cache |
+| `docker` errors such as "Internal Server Error" | Restart Docker Desktop and wait until it says *Running* |

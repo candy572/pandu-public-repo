@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 IMPORT_LOCK_ID = 7_731_001  # any constant; identifies the "replace register" critical section
 
 
-def _lock_register(session: Session) -> None:
+def lock_register(session: Session) -> None:
     """Serialise concurrent imports on PostgreSQL (lock released at commit/rollback).
 
     Without it two simultaneous uploads could both delete and re-insert agents
@@ -95,7 +95,7 @@ def import_files(session: Session, files: dict[str, bytes], settings: Settings) 
     """
     started = time.perf_counter()
     result = run_pipeline_from_bytes(files, settings.rule_settings())
-    _lock_register(session)
+    lock_register(session)
     kept, dropped = _replace_register(session, result, settings)
 
     run = ImportRun(

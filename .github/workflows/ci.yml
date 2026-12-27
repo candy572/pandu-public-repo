@@ -27,8 +27,8 @@ jobs:
     env:
       TEST_DATABASE_URL: postgresql+psycopg://fleetwatch:fleetwatch@localhost:5432/fleetwatch_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pip
@@ -51,8 +51,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "20"
           cache: npm
@@ -64,11 +64,23 @@ jobs:
       - name: Dependency vulnerability audit (runtime deps)
         run: npm audit --omit=dev --audit-level=high
 
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0   # gitleaks scans the whole history
+      - name: Secrets, SAST, Dockerfile lint, IaC and dependency CVEs
+        run: |
+          for tool in gitleaks semgrep hadolint trivy-config trivy-fs; do
+            echo "::group::$tool"; docker compose -f docker-compose.security.yml run --rm $tool; echo "::endgroup::"
+          done
+
   images:
     runs-on: ubuntu-latest
-    needs: [backend, frontend]
+    needs: [backend, frontend, security]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Build images
         run: docker compose build
       - name: Start the stack and check the live summary
@@ -76,7 +88,7 @@ jobs:
           docker compose up -d --wait
           for i in $(seq 1 30); do curl -fs http://localhost:8080/api/summary > /tmp/live.json && break; sleep 3; done
           python3 -c "import json,sys; a=json.load(open('/tmp/live.json')); b=json.load(open('results/summary.json')); sys.exit(a!=b)"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - name: Browser end-to-end tests (Playwright, every screen)
@@ -86,17 +98,18 @@ jobs:
           pytest e2e -p no:cacheprovider
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: e2e-screenshots
           path: docs/screenshots/
+      - name: Image CVEs, API fuzzing, OWASP ZAP and load test (docker-compose.security.yml)
+        run: ./scripts/security-scan.sh dynamic && docker compose -f docker-compose.security.yml run --rm trivy-images
+      - name: Upload security reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: security-reports
+          path: reports/
       - name: Stop the stack
         if: always()
         run: docker compose down -v
-      - name: Scan API image (Trivy, report only)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: fleetwatch-api
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: "0"

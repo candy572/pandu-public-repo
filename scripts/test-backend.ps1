@@ -3,7 +3,7 @@
 # Exit codes are checked explicitly: Windows PowerShell 5.1 treats docker's
 # progress output on stderr as errors under $ErrorActionPreference = "Stop".
 Set-Location (Join-Path $PSScriptRoot "..")
-docker compose -f docker-compose.test.yml up -d --wait 2>&1 | Out-Host
+docker compose --progress quiet -f docker-compose.test.yml up -d --wait
 if ($LASTEXITCODE -ne 0) { Write-Error "could not start the test database"; exit 1 }
 $env:TEST_DATABASE_URL = "postgresql+psycopg://fleetwatch:fleetwatch@localhost:5433/fleetwatch_test"
 Push-Location backend
@@ -13,6 +13,6 @@ try {
     $code = $LASTEXITCODE
 } finally {
     Pop-Location
-    docker compose -f docker-compose.test.yml down 2>&1 | Out-Host
+    docker compose --progress quiet -f docker-compose.test.yml down
 }
 exit $code

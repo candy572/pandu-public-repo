@@ -14,6 +14,10 @@ BUILD_SPEC §11 gives 30% of the marks to *correct results against our own calcu
 | Stack smoke | CI `images` job | `docker compose up` from a clean checkout serves the same summary through nginx | ✅ |
 | Browser E2E | `e2e/test_ui.py` (Playwright) | Every §7 screen and US-1..US-8 in real Chromium, with no console errors | ✅ |
 | Frontend unit | `frontend/src/format.test.ts` | Number, money and date formatting | ✅ |
+| Security static | `docker-compose.security.yml`: gitleaks, semgrep, hadolint, trivy-config, trivy-fs | No secrets, no SAST findings, clean Dockerfiles and IaC, no vulnerable dependencies | ✅ (`security` job) |
+| Security dynamic | `zap-baseline`, `zap-api`, `trivy-images` | No FAIL rule under OWASP ZAP's passive and active attacks; no fixable image CVEs | ✅ |
+| API fuzzing | `schemathesis` | No 5xx and the OpenAPI contract holds over thousands of generated and stateful requests | ✅ |
+| Load | `perf/load.js` (k6) | 50 concurrent users + imports: < 1% errors, read p95 < 500 ms, import p95 < 5 s | ✅ |
 | Mutation check | manual | The oracle tests *fail* when a bug is planted in a rule | manual |
 | Manual exploratory | [manual test plan](manual-test-plan.md) | Usability and things automation can't judge | before release |
 

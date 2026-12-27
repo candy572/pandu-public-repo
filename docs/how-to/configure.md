@@ -18,6 +18,7 @@ A change takes effect at the **next import**: the summary is frozen on each impo
 |---|---|---|
 | `DATABASE_URL` | `postgresql+psycopg://fleetwatch:fleetwatch@localhost:5432/fleetwatch` | Compose sets this for you. `sqlite:///./file.db` works for local runs |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` |
+| `WEB_CONCURRENCY` | `4` | uvicorn worker processes. 4 workers keep read p95 under 500 ms at 50 concurrent users (k6) |
 | `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated. Not needed behind nginx (same origin) |
 | `MAX_UPLOAD_MB` | `10` | Per-file upload limit; larger files get HTTP 413 |
 | `AUTO_IMPORT_DIR` | *(empty = off)* | A folder of the four CSVs, imported at start-up **only if the register is empty** |

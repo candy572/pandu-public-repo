@@ -42,6 +42,9 @@ def read_csv(content: bytes, kind: str) -> list[dict[str, str]]:
         text = content.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
         raise CsvFormatError(f"{kind}.csv is not valid UTF-8") from exc
+    # NUL characters are never meaningful in these exports and PostgreSQL text cannot
+    # store them; dropping them keeps the import from crashing on a bad row (section 9).
+    text = text.replace("\x00", "")
     reader = csv.reader(io.StringIO(text, newline=""))
     header = [h.strip().lower() for h in next(reader, [])]
     missing = [c for c in REQUIRED_COLUMNS[kind] if c not in header]

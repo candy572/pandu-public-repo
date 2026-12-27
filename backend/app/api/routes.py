@@ -4,18 +4,20 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, UploadFile, status
 from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.schemas import (
+    NO_NUL,
     AgentDetail,
     AgentListItem,
     AgentPage,
     DataQualityOut,
     DecisionIn,
     DecisionOut,
+    ErrorOut,
     ExemptionOut,
     ImportOut,
     QueueItem,
@@ -29,11 +31,21 @@ from app.domain.summary import round_money
 from app.services import register_service as register
 from app.services.import_service import import_files, latest_run
 
-router = APIRouter(prefix="/api")
+# Error responses documented on every route, so the OpenAPI contract matches reality
+# (found by Schemathesis: 400 on malformed bodies, string `detail` on rule-based 422s).
+ERRORS: dict[int | str, dict[str, Any]] = {
+    400: {"model": ErrorOut, "description": "Malformed request body"},
+    422: {"model": ErrorOut, "description": "Invalid input or a business-rule violation"},
+}
+NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"model": ErrorOut, "description": "Not found / no import yet"}}
+MAX_PAGE = 10_000  # keeps OFFSET far inside a PostgreSQL bigint (Schemathesis found a 500 at 2**63)
+
+router = APIRouter(prefix="/api", responses=ERRORS)
 # Only real columns can be sorted on; '-' prefix means descending.
 SORT_PATTERN = "^-?(" + "|".join(register.SORTABLE_COLUMNS) + ")$"
 SessionDep = Annotated[Session, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
+AgentIdPath = Annotated[str, Path(max_length=100, pattern=NO_NUL)]
 
 
 def _read_upload(upload: UploadFile, limit_mb: int) -> bytes:
@@ -48,7 +60,8 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@router.post("/imports", response_model=ImportOut, status_code=status.HTTP_201_CREATED, tags=["imports"])
+@router.post("/imports", response_model=ImportOut, status_code=status.HTTP_201_CREATED, tags=["imports"],
+             responses={413: {"model": ErrorOut, "description": "A file is larger than MAX_UPLOAD_MB"}})
 def create_import(
     session: SessionDep,
     settings: SettingsDep,
@@ -72,7 +85,7 @@ def create_import(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
 
 
-@router.get("/imports/latest", response_model=DataQualityOut, tags=["imports"])
+@router.get("/imports/latest", response_model=DataQualityOut, tags=["imports"], responses=NOT_FOUND)
 def data_quality(session: SessionDep) -> dict[str, Any]:
     """Data quality page: rows read, duplicates, issue counts, exemption problems."""
     run = latest_run(session)
@@ -97,10 +110,10 @@ def list_agents(
     risk_band: RiskBand | None = None,
     owner_status: OwnerStatus | None = None,
     environment: str | None = None,
-    q: Annotated[str | None, Query(max_length=200, description="free text search")] = None,
+    q: Annotated[str | None, Query(max_length=200, pattern=NO_NUL, description="free text search")] = None,
     in_queue: bool | None = None,
     sort: Annotated[str, Query(pattern=SORT_PATTERN)] = "agent_id",
-    page: Annotated[int, Query(ge=1)] = 1,
+    page: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 1,
     page_size: Annotated[int, Query(ge=1, le=500)] = 50,
 ) -> AgentPage:
     """US-2/US-3: register with filters, search, sorting ('-risk_score' = descending) and paging."""
@@ -110,8 +123,8 @@ def list_agents(
                      page_size=page_size)
 
 
-@router.get("/agents/{agent_id}", response_model=AgentDetail, tags=["agents"])
-def get_agent(agent_id: str, session: SessionDep) -> AgentDetail:
+@router.get("/agents/{agent_id}", response_model=AgentDetail, tags=["agents"], responses=NOT_FOUND)
+def get_agent(agent_id: AgentIdPath, session: SessionDep) -> AgentDetail:
     """US-4/US-7: one agent with score breakdown, issues, recipients and decision history."""
     agent = register.get_agent(session, agent_id)
     if agent is None:
@@ -136,8 +149,8 @@ def review_queue(session: SessionDep, include_decided: bool = False) -> list[Que
 
 
 @router.post("/agents/{agent_id}/decision", response_model=DecisionOut, status_code=status.HTTP_201_CREATED,
-             tags=["review"])
-def record_decision(agent_id: str, body: DecisionIn, session: SessionDep) -> DecisionOut:
+             tags=["review"], responses=NOT_FOUND)
+def record_decision(agent_id: AgentIdPath, body: DecisionIn, session: SessionDep) -> DecisionOut:
     """US-5/BR-21: record Keep, Disable or Retire with reviewer and timestamp."""
     agent = register.get_agent(session, agent_id)
     if agent is None:
@@ -149,7 +162,7 @@ def record_decision(agent_id: str, body: DecisionIn, session: SessionDep) -> Dec
     return DecisionOut.model_validate(row)
 
 
-@router.get("/summary", tags=["reporting"])
+@router.get("/summary", tags=["reporting"], responses=NOT_FOUND)
 def summary(session: SessionDep) -> dict[str, Any]:
     """US-6 / section 8: the summary JSON exactly, as computed at import time."""
     run = latest_run(session)
@@ -158,7 +171,7 @@ def summary(session: SessionDep) -> dict[str, Any]:
     return run.summary
 
 
-@router.get("/dashboard", tags=["reporting"])
+@router.get("/dashboard", tags=["reporting"], responses=NOT_FOUND)
 def dashboard(session: SessionDep, settings: SettingsDep) -> dict[str, Any]:
     """Section 7 dashboard: the summary plus the dollar figures it does not carry."""
     run = latest_run(session)
@@ -173,7 +186,8 @@ def dashboard(session: SessionDep, settings: SettingsDep) -> dict[str, Any]:
     }
 
 
-@router.get("/exports/register.csv", tags=["reporting"])
+@router.get("/exports/register.csv", tags=["reporting"], response_class=Response,
+            responses={200: {"content": {"text/csv": {}}, "description": "The cleaned register as CSV"}})
 def export_register(session: SessionDep) -> Response:
     """US-8: download the cleaned register."""
     return Response(

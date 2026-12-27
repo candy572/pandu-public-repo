@@ -1,13 +1,14 @@
 # Test report
 
-**Date:** 2026-12-26 · **Build:** `main` · **Environment:** Windows 11, Docker Compose v5.7, PostgreSQL 16-alpine, Chromium 131 (headless)
+**Date:** 2026-12-26 · **Build:** `main` · **Environment:** Windows 11, Docker Compose v5.7, PostgreSQL 16-alpine, Chromium 131 (headless), 4 API workers
 
 ## Result: PASS ✅
 
 | Suite | Result |
 |---|---|
-| Backend: unit, golden, oracle (real data + 300 random packs), API, hostile API, on **PostgreSQL 16** | **473 passed**, 0 failed · coverage **97%** |
-| Backend on SQLite fallback | 472 passed, 1 skipped (PostgreSQL-only concurrency test) |
+| Backend: unit, golden, oracle (real data + 300 random packs), API, hostile API, on **PostgreSQL 16** (in a container and via `scripts/test-backend.ps1`) | **480 passed**, 0 failed · coverage **97%** |
+| Backend on SQLite fallback | 479 passed, 1 skipped (PostgreSQL-only concurrency test) |
+| **Security, fuzz and load** (10 Docker Hub tools: gitleaks, semgrep, hadolint, Trivy ×3, Schemathesis, ZAP baseline + active, k6) | all PASS. See [security testing](security-testing.md) |
 | Frontend unit (vitest) + type-check + production build | 3 passed · build OK |
 | Browser E2E (Playwright, every §7 screen, live stack) | **9 passed**, 0 console errors |
 | Black-box acceptance run against the live stack (curl through nginx) | **23 / 23 passed** |
@@ -48,6 +49,10 @@
 | F6 | Medium | Hostile API test | Search `%` matched **every** agent (LIKE wildcards not escaped) | Escaped `%`, `_`, `\` |
 | F7 | High | Concurrency test on PG | Concurrent uploads **deadlocked the server**: the async endpoint blocked the event loop while waiting for the lock | Import endpoint made sync (runs in the thread pool) |
 | F8 | Low | Browser test | Sortable headers were clickable `<th>` cells: not keyboard-reachable, invisible to screen readers | Real `<button>`s with `aria-sort` |
+
+## Defects found by the security round (S1–S10)
+
+The security round found 10 more issues, all fixed, including **2 server crashes (500)** from API fuzzing, a log-forging header, a root nginx with 80 fixable CVEs, and mutable CI action tags. Full table: [security testing → findings](security-testing.md#findings-and-fixes).
 
 ## Product decisions applied in this round
 

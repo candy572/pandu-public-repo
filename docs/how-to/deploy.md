@@ -57,10 +57,12 @@ The simplest option is Caddy, which gets and renews certificates automatically:
 fleetwatch.example.com {
     reverse_proxy 127.0.0.1:8080
     request_body { max_size 50MB }
+    header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    header Cross-Origin-Opener-Policy same-origin   # only honoured over HTTPS, so set here
 }
 ```
 
-With nginx, use `proxy_pass http://127.0.0.1:8080;`, `client_max_body_size 50m;` and certbot.
+With nginx, use `proxy_pass http://127.0.0.1:8080;`, `client_max_body_size 50m;`, the two `add_header` lines above, and certbot.
 
 ⚠ **There is no login in this build.** The spec has no auth story. Restrict access at the proxy: VPN or intranet only, SSO (oauth2-proxy), or at least basic auth. Do this before the app is reachable by anyone who isn't a reviewer.
 

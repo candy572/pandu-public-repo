@@ -1,7 +1,11 @@
-# Throw-away PostgreSQL for running the backend tests locally.
-#   docker compose -f docker-compose.test.yml up -d --wait
-#   (then see docs/how-to/run-tests.md)
-# Port 5433 so it never clashes with the app database or a local PostgreSQL.
+# Test runners in containers: nothing to install but Docker.
+#
+#   docker compose -f docker-compose.test.yml run --rm backend-tests    # unit + golden + oracle + API on PostgreSQL
+#   docker compose -f docker-compose.test.yml run --rm frontend-tests   # vitest + type-check + build
+#   docker compose -f docker-compose.test.yml run --rm e2e              # Playwright, needs `docker compose up` first
+#   docker compose -f docker-compose.test.yml down                      # remove the test database
+#
+# test-db alone (for running pytest from your own venv): `up -d --wait test-db`, port 5433.
 name: fleetwatch-test
 services:
   test-db:
@@ -11,7 +15,7 @@ services:
       POSTGRES_USER: fleetwatch
       POSTGRES_PASSWORD: fleetwatch
     ports:
-      - "5433:5432"
+      - "5433:5432"   # 5433 so it never clashes with the app database or a local PostgreSQL
     tmpfs:
       - /var/lib/postgresql/data   # in memory: fast, nothing left behind
     healthcheck:
@@ -19,3 +23,40 @@ services:
       interval: 2s
       timeout: 3s
       retries: 20
+
+  backend-tests:
+    image: python:3.12-slim
+    depends_on:
+      test-db: {condition: service_healthy}
+    volumes: [".:/repo", "pip-cache:/root/.cache/pip"]
+    working_dir: /repo/backend
+    environment:
+      TEST_DATABASE_URL: postgresql+psycopg://fleetwatch:fleetwatch@test-db:5432/fleetwatch_test
+      PYTHONDONTWRITEBYTECODE: "1"
+    command: ["sh", "-c", "pip install -q --root-user-action=ignore -r requirements-dev.txt &&
+               ruff check app tests alembic && pytest --cov -p no:cacheprovider $${PYTEST_ARGS:-}"]
+
+  frontend-tests:
+    image: node:20-alpine
+    # The anonymous volume hides the host's node_modules (built for another OS).
+    volumes: ["./frontend:/web", "/web/node_modules"]
+    working_dir: /web
+    command: ["sh", "-c", "npm ci --no-audit --no-fund && npm test && npm run build && npm audit --omit=dev"]
+
+  e2e:
+    image: mcr.microsoft.com/playwright/python:v1.49.1-noble
+    networks: [app]
+    volumes: [".:/repo"]
+    working_dir: /repo
+    environment:
+      BASE_URL: http://web:8080
+      PYTHONDONTWRITEBYTECODE: "1"
+    command: ["sh", "-c", "pip install -q -r e2e/requirements.txt && pytest e2e -p no:cacheprovider -o addopts=''"]
+
+networks:
+  app:
+    name: fleetwatch_default   # the main stack's network (for e2e only)
+    external: true
+
+volumes:
+  pip-cache:

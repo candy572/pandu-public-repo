@@ -28,7 +28,8 @@ def _all_agents(client, **params):
 @pytest.mark.parametrize(
     "params",
     [{"stage": "Bogus"}, {"risk_band": "extreme"}, {"owner_status": "Gone"}, {"sort": "password"},
-     {"sort": "--risk_score"}, {"page": 0}, {"page_size": 0}, {"page_size": 501}, {"q": "x" * 201}],
+     {"sort": "--risk_score"}, {"page": 0}, {"page": 2**63}, {"page": 10_001},
+     {"page_size": 0}, {"page_size": 501}, {"q": "x" * 201}, {"q": "a\x00b"}],
 )
 def test_register_rejects_invalid_query_values(client, imported, params):
     assert client.get("/api/agents", params=params).status_code == 422
@@ -135,6 +136,24 @@ def test_decision_validation(client, imported, body, code):
     assert client.post("/api/agents/AGT-0003/decision", json=body).status_code == code
 
 
+def test_nul_characters_are_rejected_not_a_server_error(client, imported):
+    # Found by Schemathesis: PostgreSQL text cannot hold NUL, which used to raise a 500.
+    body = {"decision": "Retire", "reviewer": "a\x00b"}
+    assert client.post("/api/agents/AGT-0003/decision", json=body).status_code == 422
+    bad_note = {**body, "reviewer": "ok", "note": "\x00"}
+    assert client.post("/api/agents/AGT-0003/decision", json=bad_note).status_code == 422
+    assert client.get("/api/agents/AGT%000001").status_code == 422
+
+
+def test_nul_characters_in_csv_are_dropped_and_import_succeeds(client, imported):
+    poisoned = (DATA_DIR / "agents.csv").read_bytes().replace(b"Pricing Finder", b"Pricing\x00 Finder", 1)
+    try:
+        assert client.post("/api/imports", files=_upload({"agents": poisoned})).status_code == 201
+        assert client.get("/api/agents", params={"q": "Pricing Finder"}).json()["total"] >= 1
+    finally:
+        client.post("/api/imports", files=_upload())  # restore
+
+
 def test_decision_on_unknown_agent_is_404(client, imported):
     assert client.post("/api/agents/AGT-9999/decision", json={"decision": "Retire", "reviewer": "x"}).status_code == 404
 
@@ -212,6 +231,18 @@ def test_export_has_one_row_per_agent_and_blocks_formula_injection(client, impor
         assert "'=HYPERLINK" in exported and ",=HYPERLINK" not in exported
     finally:
         client.post("/api/imports", files=_upload())  # restore
+
+
+def test_request_id_is_echoed_only_when_safe(client):
+    assert client.get("/api/health", headers={"X-Request-ID": "abc-123"}).headers["X-Request-ID"] == "abc-123"
+    forged = client.get("/api/health", headers={"X-Request-ID": "x status=200 path=/admin"}).headers["X-Request-ID"]
+    assert forged != "x status=200 path=/admin" and len(forged) == 12
+
+
+def test_api_sets_security_headers_without_nginx(client):
+    headers = client.get("/api/health").headers
+    assert headers["X-Content-Type-Options"] == "nosniff"
+    assert headers["Cache-Control"] == "no-store"
 
 
 def test_unknown_route_and_method(client):

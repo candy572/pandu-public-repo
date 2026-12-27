@@ -2,12 +2,29 @@
 
 | Suite | Where | Needs | Count |
 |---|---|---|---|
-| Backend unit + golden + oracle + API | `backend/tests/` | Python 3.12; Docker for PostgreSQL | 473 |
+| Backend unit + golden + oracle + API | `backend/tests/` | Docker (or Python 3.12) | 480 |
 | Frontend unit | `frontend/src/*.test.ts` | Node 20 | 3 |
 | Browser end-to-end | `e2e/` | A running stack + Playwright | 9 |
 | Lint / types / audits | — | Same tools | — |
+| Security, fuzz, load (10 tools) | `docker-compose.security.yml` | Docker | — |
 
 See [test strategy](../testing/test-strategy.md) for what each level proves.
+
+## 0. Docker only (no Python or Node needed)
+
+```bash
+docker compose -f docker-compose.test.yml run --rm backend-tests     # ruff + pytest --cov on PostgreSQL 16
+docker compose -f docker-compose.test.yml run --rm frontend-tests    # vitest + tsc + build + npm audit
+docker compose up -d --build --wait                                   # the app, for the next two
+docker compose -f docker-compose.test.yml run --rm e2e               # Playwright (Chromium) on every screen
+./scripts/security-scan.sh                                            # Windows: .\scripts\security-scan.ps1
+docker compose -f docker-compose.test.yml down                       # remove the test database
+```
+
+Pass pytest arguments with `-e PYTEST_ARGS="-k BR14"`. Security tools are described in
+[security testing](../testing/security-testing.md).
+
+The sections below run the same suites from a local Python/Node setup.
 
 ## 1. Backend on PostgreSQL (the default, same as CI)
 

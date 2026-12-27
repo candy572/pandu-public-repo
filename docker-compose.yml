@@ -24,6 +24,7 @@ services:
       CREDIT_PRICE_USD: ${CREDIT_PRICE_USD:-0.01}
       GOVERNANCE_MAILBOX: ${GOVERNANCE_MAILBOX:-ai-governance@kestrelridge.example}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-4}
       AUTO_IMPORT_DIR: ${AUTO_IMPORT_DIR:-/data}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
     volumes:
@@ -37,7 +38,7 @@ services:
   web:
     build: ./frontend
     ports:
-      - "${WEB_PORT:-8080}:80"
+      - "${WEB_PORT:-8080}:8080"
     depends_on:
       api:
         condition: service_healthy

@@ -29,9 +29,11 @@ _Last updated: 2026-12-26_
 | 8 | PO questions answered and applied (12 decisions) | ✅ done: `docs/assumptions-and-decisions.md` |
 | 9 | Testing round: spec oracle, hostile API, Playwright E2E, mutation check, live acceptance | ✅ done: `docs/testing/test-report.md` (8 defects F1–F8 found and fixed) |
 | 10 | How-to guides in `docs/how-to/` (run, configure, test, build, deploy, import, change a rule, operate) + coding standards | ✅ done |
+| 11 | Security round: 10 Docker Hub tools (`docker-compose.security.yml`, `scripts/security-scan.*`), Docker-only test runners (`docker-compose.test.yml`), README §10 hands-on guide | ✅ done: `docs/testing/security-testing.md` (S1–S10 found and fixed) |
 
 **Verified locally (2026-12-26):**
-- 473 backend tests pass on PostgreSQL 16 (`scripts/test-backend.ps1`), with 97% coverage. On SQLite: 472 pass, 1 skipped.
+- 480 backend tests pass on PostgreSQL 16 (in a container and via `scripts/test-backend.ps1`), with 97% coverage. On SQLite: 479 pass, 1 skipped.
+- `security-scan.ps1`: all 10 tools PASS (gitleaks, semgrep, hadolint, trivy config/fs/images, schemathesis 1,179 cases, ZAP baseline + active 0 FAIL, k6 read p95 421 ms with 0 errors).
 - 9 Playwright tests pass against the live stack; 3 frontend unit tests pass.
 - 23/23 black-box acceptance checks pass. 5/5 fresh random packs match the oracle through the live stack.
 - ruff, tsc, pip-audit and npm audit are all clean.
@@ -63,6 +65,9 @@ reclaimable 169,350 credits = $1,693.50.
 - `review_decisions` is append-only with no FK to agents. Re-import deletes the decisions of agents that left the export (PO D5).
 - Exemption check order: **expired before unknown agent** (PO D2). Fractional seconds are **accepted** (PO D11).
 - Import endpoint is **sync** and takes a PostgreSQL advisory lock. Don't make it `async` (deadlock F7).
+- API runs 4 uvicorn workers (`WEB_CONCURRENCY`). Auto-import locks before checking for data, so only one worker imports.
+- Web image is `nginx-unprivileged` (port **8080** inside the container); security headers live in `frontend/security-headers.conf`. COOP and HSTS belong at the TLS proxy.
+- No NUL characters reach PostgreSQL: rejected at the API (422), dropped from CSV.
 - `/api/summary` is exactly §8; dashboard extras come from `/api/dashboard`.
 - Money and averages use `Decimal` with ROUND_HALF_UP. No UI component or chart library.
 - All PO decisions: `docs/assumptions-and-decisions.md`.
