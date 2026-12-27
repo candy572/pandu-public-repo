@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.db
+
+# Node
+node_modules/
+frontend/dist/
+
+# Environment / secrets
+.env
+
+# Original exercise bundle (data/ holds the working copy)
+exercise-1-agent-fleet-register/
+exercise-1-agent-fleet-register.zip
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

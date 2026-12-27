@@ -1,0 +1,18 @@
+connector_name,risk_tier,category
+SharePoint,Medium,Documents
+OneDrive,Medium,Documents
+Outlook,Medium,Email
+Teams,Low,Collaboration
+Dataverse,Medium,Database
+Salesforce,High,CRM
+ServiceNow,Medium,ITSM
+SQL Server,High,Database
+Snowflake,High,Data warehouse
+Jira,Medium,Work tracking
+Confluence,Low,Knowledge
+Public Website,Low,Web
+HTTP Request,High,Custom
+Workday,High,HR
+Azure Blob Storage,Medium,Storage
+Dynamics 365,Medium,ERP
+Odoo,High,ERP

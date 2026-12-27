@@ -1,0 +1,14 @@
+exemption_id,agent_id,reason,approved_by,expires_on
+EXM-001,AGT-0021,Quarter-end use only,bruno.wyndham@kestrelridge.example,2027-05-08
+EXM-002,AGT-0216,Annual audit agent,bruno.wyndham@kestrelridge.example,2027-03-17
+EXM-003,AGT-0229,Seasonal benefits enrolment,felix.rasmussen@kestrelridge.example,2027-04-30
+EXM-004,AGT-0197,Disaster recovery runbook,felix.rasmussen@kestrelridge.example,2027-06-03
+EXM-005,AGT-0265,Legal hold,jai.yamaguchi@kestrelridge.example,2027-04-01
+EXM-006,AGT-0220,Board reporting cycle,gabriel.kowalczyk@kestrelridge.example,2027-03-30
+EXM-007,AGT-0280,Fiscal year close,jai.yamaguchi@kestrelridge.example,2027-03-19
+EXM-008,AGT-0071,Pilot hold,gabriel.greywell@kestrelridge.example,2026-11-15
+EXM-009,AGT-0225,Pilot hold,anika.redfern@kestrelridge.example,2026-12-14
+EXM-010,agt-0021,Renewed hold,gabriel.kowalczyk@kestrelridge.example,2026-09-16
+EXM-011,AGT-0216,Extended hold,gabriel.kowalczyk@kestrelridge.example,2026-12-15
+EXM-012,AGT-0999,Retired agent,bruno.wyndham@kestrelridge.example,2027-02-13
+EXM-013,AGT-0009,Executive request,felix.rasmussen@kestrelridge.example,2027-02-13
