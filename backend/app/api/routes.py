@@ -24,16 +24,20 @@ from app.config import Settings, get_settings
 from app.db.models import Exemption
 from app.db.session import get_session
 from app.domain.csv_io import CsvFormatError
+from app.domain.models import OwnerStatus, RiskBand, Stage
+from app.domain.summary import round_money
 from app.services import register_service as register
 from app.services.import_service import import_files, latest_run
 
 router = APIRouter(prefix="/api")
+# Only real columns can be sorted on; '-' prefix means descending.
+SORT_PATTERN = "^-?(" + "|".join(register.SORTABLE_COLUMNS) + ")$"
 SessionDep = Annotated[Session, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 
-async def _read_upload(upload: UploadFile, limit_mb: int) -> bytes:
-    content = await upload.read(limit_mb * 1024 * 1024 + 1)
+def _read_upload(upload: UploadFile, limit_mb: int) -> bytes:
+    content = upload.file.read(limit_mb * 1024 * 1024 + 1)
     if len(content) > limit_mb * 1024 * 1024:
         raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"{upload.filename} is larger than {limit_mb} MB")
     return content
@@ -45,7 +49,7 @@ def health() -> dict[str, str]:
 
 
 @router.post("/imports", response_model=ImportOut, status_code=status.HTTP_201_CREATED, tags=["imports"])
-async def create_import(
+def create_import(
     session: SessionDep,
     settings: SettingsDep,
     agents: Annotated[UploadFile, File(description="agents.csv")],
@@ -53,9 +57,15 @@ async def create_import(
     connectors: Annotated[UploadFile, File(description="connectors.csv")],
     exemptions: Annotated[UploadFile, File(description="exemptions.csv")],
 ) -> dict[str, Any]:
-    """US-1: upload the four exports; replaces the register, keeps decisions (BR-21)."""
+    """US-1: upload the four exports; replaces the register, keeps decisions (BR-21).
+
+    Deliberately a *sync* endpoint: FastAPI runs it in a worker thread. As an
+    ``async`` endpoint the blocking import would stall the event loop, and two
+    concurrent uploads deadlocked on the import lock (found by
+    ``test_concurrent_imports_do_not_collide``).
+    """
     uploads = {"agents": agents, "employees": employees, "connectors": connectors, "exemptions": exemptions}
-    files = {kind: await _read_upload(upload, settings.max_upload_mb) for kind, upload in uploads.items()}
+    files = {kind: _read_upload(upload, settings.max_upload_mb) for kind, upload in uploads.items()}
     try:
         return import_files(session, files, settings)
     except CsvFormatError as exc:
@@ -83,13 +93,13 @@ def data_quality(session: SessionDep) -> dict[str, Any]:
 @router.get("/agents", response_model=AgentPage, tags=["agents"])
 def list_agents(
     session: SessionDep,
-    stage: str | None = None,
-    risk_band: str | None = None,
-    owner_status: str | None = None,
+    stage: Stage | None = None,
+    risk_band: RiskBand | None = None,
+    owner_status: OwnerStatus | None = None,
     environment: str | None = None,
     q: Annotated[str | None, Query(max_length=200, description="free text search")] = None,
     in_queue: bool | None = None,
-    sort: Annotated[str, Query(pattern="^-?[a-z_]+$")] = "agent_id",
+    sort: Annotated[str, Query(pattern=SORT_PATTERN)] = "agent_id",
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=500)] = 50,
 ) -> AgentPage:
@@ -146,6 +156,21 @@ def summary(session: SessionDep) -> dict[str, Any]:
     if run is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No data imported yet")
     return run.summary
+
+
+@router.get("/dashboard", tags=["reporting"])
+def dashboard(session: SessionDep, settings: SettingsDep) -> dict[str, Any]:
+    """Section 7 dashboard: the summary plus the dollar figures it does not carry."""
+    run = latest_run(session)
+    if run is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No data imported yet")
+    total = run.summary["total_allocated_credits"]
+    return {
+        "summary": run.summary,
+        "credit_price_usd": float(settings.credit_price_usd),
+        "total_allocated_usd": float(round_money(total * settings.credit_price_usd)),  # BR-22
+        "imported_at": run.imported_at,
+    }
 
 
 @router.get("/exports/register.csv", tags=["reporting"])

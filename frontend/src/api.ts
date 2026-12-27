@@ -93,6 +93,13 @@ export interface Summary {
   valid_exemptions: number;
 }
 
+export interface Dashboard {
+  summary: Summary;
+  credit_price_usd: number;
+  total_allocated_usd: number;
+  imported_at: string;
+}
+
 export interface DataQuality {
   import_id: number;
   imported_at: string;
@@ -138,6 +145,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   summary: () => request<Summary>("/summary"),
+  dashboard: () => request<Dashboard>("/dashboard"),
   dataQuality: () => request<DataQuality>("/imports/latest"),
   agents: (params: URLSearchParams) => request<AgentPage>(`/agents?${params}`),
   agent: (id: string) => request<AgentDetail>(`/agents/${encodeURIComponent(id)}`),

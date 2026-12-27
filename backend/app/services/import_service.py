@@ -6,7 +6,7 @@ import logging
 import time
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
 from app.config import Settings
@@ -16,6 +16,17 @@ from app.domain.pipeline import run_pipeline_from_bytes
 from app.domain.summary import monthly_cost
 
 logger = logging.getLogger(__name__)
+IMPORT_LOCK_ID = 7_731_001  # any constant; identifies the "replace register" critical section
+
+
+def _lock_register(session: Session) -> None:
+    """Serialise concurrent imports on PostgreSQL (lock released at commit/rollback).
+
+    Without it two simultaneous uploads could both delete and re-insert agents
+    and fail on the primary key. SQLite already serialises writers.
+    """
+    if session.get_bind().dialect.name == "postgresql":
+        session.execute(text("SELECT pg_advisory_xact_lock(:lock_id)"), {"lock_id": IMPORT_LOCK_ID})
 
 
 def _agent_row(result: AgentResult, settings: Settings) -> Agent:
@@ -84,6 +95,7 @@ def import_files(session: Session, files: dict[str, bytes], settings: Settings) 
     """
     started = time.perf_counter()
     result = run_pipeline_from_bytes(files, settings.rule_settings())
+    _lock_register(session)
     kept, dropped = _replace_register(session, result, settings)
 
     run = ImportRun(

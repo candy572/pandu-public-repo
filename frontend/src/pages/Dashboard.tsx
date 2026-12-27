@@ -6,10 +6,10 @@ import { Bars, Loaded, Stat, useLoad } from "../components";
 import { formatNumber, formatUsd } from "../format";
 
 export default function DashboardPage() {
-  const state = useLoad(api.summary, []);
+  const state = useLoad(api.dashboard, []);
   return (
     <Loaded state={state}>
-      {(s) => (
+      {({ summary: s, total_allocated_usd, credit_price_usd }) => (
         <>
           <h1>Fleet dashboard</h1>
           <p className="muted">Figures as of {s.as_of_date}. Reviewer decisions do not change these numbers.</p>
@@ -18,7 +18,11 @@ export default function DashboardPage() {
             <Stat label="Orphaned agents" value={s.orphaned_agents} hint="owner terminated or unknown" />
             <Stat label="Review queue" value={s.review_queue_size} />
             <Stat label="Average risk score" value={s.average_risk_score.toFixed(2)} />
-            <Stat label="Total credits / month" value={formatNumber(s.total_allocated_credits)} />
+            <Stat
+              label="Total credits / month"
+              value={formatNumber(s.total_allocated_credits)}
+              hint={`${formatUsd(total_allocated_usd)} / month at ${formatUsd(credit_price_usd)} per credit`}
+            />
             <Stat
               label="Reclaimable credits"
               value={formatNumber(s.reclaimable_credits)}

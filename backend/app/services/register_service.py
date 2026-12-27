@@ -57,8 +57,10 @@ def _apply_filters(query: Select, filters: AgentFilters) -> Select:
         query = query.where(Agent.queue_rank.is_not(None) if filters.in_queue else Agent.queue_rank.is_(None))
     if filters.q and filters.q.strip():
         # Free text over id, name, owner and description (case-insensitive, portable).
-        pattern = f"%{filters.q.strip().lower()}%"
-        query = query.where(or_(*(func.lower(c).like(pattern) for c in
+        # Escape LIKE wildcards so '%' or '_' in the search box are literal characters.
+        term = filters.q.strip().lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{term}%"
+        query = query.where(or_(*(func.lower(c).like(pattern, escape="\\") for c in
                                   (Agent.agent_id, Agent.agent_name, Agent.owner_email, Agent.description))))
     return query
 

@@ -1,0 +1,21 @@
+# Throw-away PostgreSQL for running the backend tests locally.
+#   docker compose -f docker-compose.test.yml up -d --wait
+#   (then see docs/how-to/run-tests.md)
+# Port 5433 so it never clashes with the app database or a local PostgreSQL.
+name: fleetwatch-test
+services:
+  test-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: fleetwatch_test
+      POSTGRES_USER: fleetwatch
+      POSTGRES_PASSWORD: fleetwatch
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data   # in memory: fast, nothing left behind
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fleetwatch -d fleetwatch_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20

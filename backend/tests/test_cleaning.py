@@ -32,6 +32,8 @@ class TestBR03Dates:
             ("2026-11-15T21:30:00-05:00", date(2026, 11, 16)),  # spec example: crosses midnight
             ("2026-11-16T01:00:00+05:30", date(2026, 11, 15)),  # positive offset goes back a day
             ("2026-11-15T23:59", date(2026, 11, 15)),  # no offset means UTC
+            ("2026-11-15T21:30:00.123-05:00", date(2026, 11, 16)),  # fractional seconds accepted
+            ("2026-11-15T23:59:59.999999Z", date(2026, 11, 15)),
         ],
     )
     def test_valid_formats_become_utc_dates(self, raw, expected):
@@ -39,7 +41,7 @@ class TestBR03Dates:
 
     @pytest.mark.parametrize(
         "raw", ["11/15/2026", "15-Nov-2026", "2026/11/15", "31/02/2026", "unknown", "2026-02-31",
-                "2026-11-15T25:00", "2026-11-15 10:00", "2026-11-15T10:00:00.123Z"],
+                "2026-11-15T25:00", "2026-11-15 10:00", "2026-11-15T10:00.5Z", "2026-11-15T10:00:00.Z"],
     )
     def test_invalid_formats_are_blank_with_issue(self, raw):
         assert cleaning.parse_date_field(raw, "last_used_date", AS_OF) == (None, "INVALID_DATE:last_used_date")

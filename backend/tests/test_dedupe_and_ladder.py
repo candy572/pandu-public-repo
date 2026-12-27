@@ -96,9 +96,11 @@ class TestBR14Exemptions:
             ExemptionStatus.EXPIRED, ExemptionStatus.VALID,
         ]
 
-    def test_unknown_agent_checked_before_expiry(self):
-        checks = ladder.check_exemptions([_exemption("AGT-9", "2020-01-01")], {"AGT-1"}, AS_OF)
-        assert checks[0].status is ExemptionStatus.UNKNOWN_AGENT
+    def test_expiry_checked_before_unknown_agent(self):
+        # Product decision: an expired exemption for an unknown agent counts as expired only.
+        checks = ladder.check_exemptions([_exemption("AGT-9", "2020-01-01"), _exemption("AGT-9", "")],
+                                         {"AGT-1"}, AS_OF)
+        assert [c.status for c in checks] == [ExemptionStatus.EXPIRED, ExemptionStatus.EXPIRED]
 
     def test_latest_valid_expiry_wins(self):
         rows = [_exemption("AGT-1", "2027-01-01", "a"), _exemption("AGT-1", "2027-06-01", "b"),

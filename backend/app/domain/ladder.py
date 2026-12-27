@@ -48,17 +48,18 @@ def check_exemptions(
 ) -> list[ExemptionCheck]:
     """BR-14: give every exemption row a verdict.
 
-    Order of checks: unknown agent first, then expired/blank/invalid
-    ``expires_on``. An exemption expiring *on* AS_OF_DATE is still valid.
+    Order of checks (product decision, see README Assumptions): expired /
+    blank / invalid ``expires_on`` first, then unknown agent. An exemption
+    expiring *on* AS_OF_DATE is still valid.
     """
     checks: list[ExemptionCheck] = []
     for row in rows:
         agent_id = normalise_agent_id(row.get("agent_id"))
         expires_on = parse_iso_date(row.get("expires_on"))
-        if agent_id not in known_agents:
-            status = ExemptionStatus.UNKNOWN_AGENT
-        elif expires_on is None or expires_on < as_of:
+        if expires_on is None or expires_on < as_of:
             status = ExemptionStatus.EXPIRED
+        elif agent_id not in known_agents:
+            status = ExemptionStatus.UNKNOWN_AGENT
         else:
             status = ExemptionStatus.VALID
         checks.append(

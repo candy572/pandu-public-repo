@@ -13,9 +13,11 @@ from datetime import UTC, date, datetime, timedelta, timezone
 from app.domain.models import CleanAgent, ConnectorUse
 
 # BR-03: the only accepted shapes. re.ASCII stops \d matching non-ASCII digits.
+# Fractional seconds (e.g. ":00.123") are accepted by product decision; they
+# never move the calendar date, so their value is ignored.
 _DATE_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})", re.ASCII)
 _DATETIME_RE = re.compile(
-    r"(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(Z|[+-]\d{2}:\d{2})?",
+    r"(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})?",
     re.ASCII,
 )
 _CREDITS_RE = re.compile(r"\d+", re.ASCII)

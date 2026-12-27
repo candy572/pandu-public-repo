@@ -93,7 +93,7 @@ export default function AgentDetailPage() {
 
               <h2>Notice recipients</h2>
               {a.notice_recipients.length ? (
-                <p>{a.notice_recipients.join("; ")}</p>
+                <p><code>{a.notice_recipients.join(";")}</code></p>
               ) : (
                 <p className="muted">No notice at stage {a.stage}.</p>
               )}
