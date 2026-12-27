@@ -1,36 +1,66 @@
-# Fleetwatch documentation
+# Fleetwatch documentation hub
 
-Start with the [project README](../README.md) for the one-command quick start.
+← Back to the [project README](../README.md)
 
-## How-to guides (task-oriented)
+Every document has one job. Pick the path for your role, or browse the full map below.
 
-| Guide | When you need it |
+## Reading paths
+
+| You are… | Read in this order | Time |
+|---|---|---|
+| **A reviewer** with 10 minutes | [README: what sets it apart](../README.md#-what-sets-this-project-apart) → [Test report](testing/test-report.md) → [Security testing](testing/security-testing.md) → [Assumptions and decisions](assumptions-and-decisions.md) | 10 min |
+| **A reviewer who wants to run it** | [Hands-on guide](how-to/hands-on.md) (start, click through, run every test and scanner) | 20 min |
+| **A developer joining the project** | [Architecture](architecture.md) → [Coding standards](coding-standards.md) → [Run locally](how-to/run-locally.md) → [Business rules](business-rules.md) → [Change a business rule](how-to/change-a-business-rule.md) | 45 min |
+| **An operator deploying it** | [Configure](how-to/configure.md) → [Build](how-to/build.md) → [Deploy](how-to/deploy.md) → [Operate](how-to/operate.md) | 30 min |
+| **A tester** | [Test strategy](testing/test-strategy.md) → [Run the tests](how-to/run-tests.md) → [Manual test plan](testing/manual-test-plan.md) → [Security testing](testing/security-testing.md) | 30 min |
+
+## Documentation map
+
+```mermaid
+flowchart LR
+    R["README.md<br/>landing page"] --> HUB["docs/README.md<br/>this hub"]
+    HUB --> HT["How-to guides<br/>tasks"]
+    HUB --> REF["Reference<br/>facts"]
+    HUB --> TST["Testing<br/>evidence"]
+    HT --> h1[hands-on] & h2[run locally] & h3[configure] & h4[run tests] & h5[build] & h6[deploy] & h7[import data] & h8[change a rule] & h9[operate]
+    REF --> r1[architecture + UML] & r2[business rules] & r3[coding standards] & r4[assumptions]
+    TST --> t1[strategy] & t2[manual plan] & t3[report] & t4[security]
+```
+
+## How-to guides: get a task done
+
+| Guide | Use it when you want to… |
 |---|---|
-| [Run locally for development](how-to/run-locally.md) | Work on the backend or the UI with hot reload |
-| [Configure the application](how-to/configure.md) | Every environment variable, and the rule settings |
-| [Run the tests](how-to/run-tests.md) | Unit, oracle, API (PostgreSQL), browser end-to-end, lint and audits |
-| [Build the project](how-to/build.md) | Docker images, the front-end bundle, a release |
-| [Deploy to a server](how-to/deploy.md) | Docker Compose on a Linux VM: TLS, secrets, backups, upgrades, rollback |
-| [Import data](how-to/import-data.md) | UI upload, API, CLI and auto-import |
-| [Change a business rule](how-to/change-a-business-rule.md) | The "change one rule live" interview task |
-| [Operate and troubleshoot](how-to/operate.md) | Logs, health checks, common failures |
+| [Hands-on: run and test on your laptop](how-to/hands-on.md) | Try every feature and run every test with only Docker installed |
+| [Run locally for development](how-to/run-locally.md) | Work on the backend or UI with hot reload |
+| [Configure the application](how-to/configure.md) | Look up an environment variable or a rule setting |
+| [Run the tests](how-to/run-tests.md) | Run unit, oracle, API, browser and security suites, with or without Docker |
+| [Build the project](how-to/build.md) | Build images and the bundle, understand the CI pipeline, cut a release |
+| [Deploy to a server](how-to/deploy.md) | Put it on a VM behind TLS, with backups, upgrade and rollback |
+| [Import data](how-to/import-data.md) | Load exports via the UI, API, CLI or auto-import, and read the errors |
+| [Change a business rule](how-to/change-a-business-rule.md) | Change a threshold or point table safely (the "change one rule live" interview task) |
+| [Operate and troubleshoot](how-to/operate.md) | Read logs, check health, fix common failures |
 
-## Reference
+## Reference: how it is built
 
 | Document | Content |
 |---|---|
-| [Architecture](architecture.md) | Layers, plus UML: component, class, sequence, state, activity and ER diagrams |
-| [Business-rule traceability](business-rules.md) | BR-01..BR-24 mapped to code and tests |
-| [Coding standards](coding-standards.md) | The conventions this codebase follows, and how they are enforced |
-| [Assumptions and decisions](assumptions-and-decisions.md) | Every spec ambiguity, the question asked and the answer |
+| [Architecture](architecture.md) | Layers and the design decisions behind them, with 6 UML diagrams: component, class, sequence, state, activity, ER |
+| [Business-rule traceability](business-rules.md) | BR-01..BR-24, each mapped to its code and its tests |
+| [Coding standards](coding-standards.md) | The conventions followed, and which tool enforces each |
+| [Assumptions and decisions](assumptions-and-decisions.md) | Every spec ambiguity, the question asked and the product owner's answer |
 
-## Testing
+## Testing: the evidence
 
 | Document | Content |
 |---|---|
-| [Test strategy](testing/test-strategy.md) | Test levels, the spec oracle and mutation check, what runs where |
-| [Manual test plan](testing/manual-test-plan.md) | Step-by-step acceptance test cases for every user story and screen |
-| [Security, fuzz and load testing](testing/security-testing.md) | The 10 Docker Hub tools, how to run them, results, findings S1–S10, accepted risks |
-| [Test report](testing/test-report.md) | Latest results against `BUILD_SPEC.md`, the defects found and fixed, known limitations |
+| [Test strategy](testing/test-strategy.md) | Test levels, why there is an independent oracle, entry and exit criteria |
+| [Manual test plan](testing/manual-test-plan.md) | Step-by-step cases for every user story and screen, with expected values |
+| [Test report](testing/test-report.md) | Latest results against `BUILD_SPEC.md`, defects F1–F8, the mutation check, limitations |
+| [Security, fuzz and load testing](testing/security-testing.md) | 10 Docker Hub tools, results, findings S1–S10, accepted risks |
 
-Screenshots of every screen (generated by the browser tests): [`screenshots/`](screenshots/).
+## Project files
+
+[`BUILD_SPEC.md`](../BUILD_SPEC.md) (the brief) · [`AI_USAGE.md`](../AI_USAGE.md) (how AI was used and checked) ·
+[`PROGRESS.md`](../PROGRESS.md) (build log and resume file) · [`results/summary.json`](../results/summary.json) (required output) ·
+[`screenshots/`](screenshots/) (generated by the browser tests)

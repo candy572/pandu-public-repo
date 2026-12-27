@@ -41,7 +41,10 @@ def page(browser):
 
 def _shot(page: Page, name: str) -> None:
     SHOTS.mkdir(parents=True, exist_ok=True)
-    page.screenshot(path=str(SHOTS / f"{name}.png"), full_page=True)
+    # At most one screen tall, so long pages (the 188-row queue) stay readable in the README.
+    height = min(page.evaluate("document.body.scrollHeight"), 1100)
+    page.screenshot(path=str(SHOTS / f"{name}.png"), full_page=True,
+                    clip={"x": 0, "y": 0, "width": 1400, "height": height})
 
 
 def test_import_screen_uploads_four_files(page: Page):  # US-1

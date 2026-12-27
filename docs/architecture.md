@@ -1,5 +1,7 @@
 # Fleetwatch architecture
 
+← [Documentation hub](README.md) · [Project README](../README.md)
+
 Fleetwatch is a three-tier app: a React single-page app, a FastAPI service and
 PostgreSQL. The one design rule that shapes everything else:
 

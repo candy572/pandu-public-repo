@@ -1,5 +1,7 @@
 # Test report
 
+← [Documentation hub](../README.md) · [Project README](../../README.md)
+
 **Date:** 2026-12-26 · **Build:** `main` · **Environment:** Windows 11, Docker Compose v5.7, PostgreSQL 16-alpine, Chromium 131 (headless), 4 API workers
 
 ## Result: PASS ✅

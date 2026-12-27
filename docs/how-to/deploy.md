@@ -1,5 +1,7 @@
 # How to deploy Fleetwatch (Docker Compose on a VM)
 
+← [Documentation hub](../README.md) · [Project README](../../README.md)
+
 Target (decision D10): one Linux VM running the same `docker-compose.yml`, behind a TLS reverse proxy. That is enough for an internal tool with a few reviewers. Scale-out notes are at the end.
 
 ```

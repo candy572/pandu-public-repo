@@ -1,5 +1,7 @@
 # How to change a business rule
 
+← [Documentation hub](../README.md) · [Project README](../../README.md)
+
 Every rule lives in one place under `backend/app/domain/`. A rule change is: **edit one constant or function, update its tests, re-import.**
 
 ## Where each rule lives

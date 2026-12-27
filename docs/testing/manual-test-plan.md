@@ -1,5 +1,7 @@
 # Manual test plan
 
+← [Documentation hub](../README.md) · [Project README](../../README.md)
+
 Run this on a disposable stack before a release: `docker compose down -v && docker compose up -d --build --wait`, then open http://localhost:8080. "Expected" values are for the supplied data pack with `AS_OF_DATE=2026-12-15`.
 
 Each case lists its spec reference and the automated test that covers it (if any).

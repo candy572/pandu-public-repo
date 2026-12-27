@@ -1,5 +1,7 @@
 # Security, fuzz and load testing
 
+← [Documentation hub](../README.md) · [Project README](../../README.md)
+
 Every tool runs from a **pinned Docker Hub image** defined in [`docker-compose.security.yml`](../../docker-compose.security.yml). Nothing is installed on the host. The same services run in CI.
 
 ```bash

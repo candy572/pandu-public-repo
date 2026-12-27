@@ -1,5 +1,7 @@
 # How to run Fleetwatch locally
 
+← [Documentation hub](../README.md) · [Project README](../../README.md)
+
 ## Option A: everything in Docker (recommended)
 
 You need Docker Desktop or Docker Engine with Compose v2.

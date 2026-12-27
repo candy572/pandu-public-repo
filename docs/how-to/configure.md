@@ -1,5 +1,7 @@
 # How to configure Fleetwatch
 
+← [Documentation hub](../README.md) · [Project README](../../README.md)
+
 All configuration comes from environment variables (12-factor). Docker Compose reads them from `.env`; copy `.env.example` to start. Every variable has a safe default.
 
 ## Business-rule settings (BUILD_SPEC §6)

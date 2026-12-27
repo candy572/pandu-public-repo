@@ -1,5 +1,7 @@
 # Business rule traceability
 
+← [Documentation hub](README.md) · [Project README](../README.md)
+
 Every rule in `BUILD_SPEC.md` section 6, where it is implemented and where it
 is tested. Search the code for the rule id (e.g. `BR-14`) to find it.
 

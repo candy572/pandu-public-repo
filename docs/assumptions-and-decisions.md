@@ -1,5 +1,7 @@
 # Assumptions and decisions
 
+← [Documentation hub](README.md) · [Project README](../README.md)
+
 `BUILD_SPEC.md` §2: *"Where you think a rule is ambiguous, pick the most reasonable
 reading, write it down … and keep going."* This page lists every ambiguity found.
 

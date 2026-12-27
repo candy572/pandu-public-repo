@@ -29,6 +29,7 @@ _Last updated: 2026-12-26_
 | 8 | PO questions answered and applied (12 decisions) | ✅ done: `docs/assumptions-and-decisions.md` |
 | 9 | Testing round: spec oracle, hostile API, Playwright E2E, mutation check, live acceptance | ✅ done: `docs/testing/test-report.md` (8 defects F1–F8 found and fixed) |
 | 10 | How-to guides in `docs/how-to/` (run, configure, test, build, deploy, import, change a rule, operate) + coding standards | ✅ done |
+| 12 | Reviewer-first README (banner, differentiators, Mermaid diagrams, screenshot gallery), docs hub with reading paths, back-links on every doc | ✅ done |
 | 11 | Security round: 10 Docker Hub tools (`docker-compose.security.yml`, `scripts/security-scan.*`), Docker-only test runners (`docker-compose.test.yml`), README §10 hands-on guide | ✅ done: `docs/testing/security-testing.md` (S1–S10 found and fixed) |
 
 **Verified locally (2026-12-26):**

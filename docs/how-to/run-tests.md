@@ -1,5 +1,7 @@
 # How to run the tests
 
+← [Documentation hub](../README.md) · [Project README](../../README.md)
+
 | Suite | Where | Needs | Count |
 |---|---|---|---|
 | Backend unit + golden + oracle + API | `backend/tests/` | Docker (or Python 3.12) | 480 |

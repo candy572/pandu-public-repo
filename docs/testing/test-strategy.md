@@ -1,5 +1,7 @@
 # Test strategy
 
+← [Documentation hub](../README.md) · [Project README](../../README.md)
+
 BUILD_SPEC §11 gives 30% of the marks to *correct results against our own calculation*, and warns that the app may be run on a **fresh data pack**. So the strategy is built around one question: *would a different correct implementation of the spec produce the same numbers on any input?*
 
 ## Test levels

@@ -1,5 +1,7 @@
 # How to operate and troubleshoot
 
+← [Documentation hub](../README.md) · [Project README](../../README.md)
+
 ## Health
 
 | Check | Command |

@@ -1,5 +1,7 @@
 # How to build Fleetwatch
 
+← [Documentation hub](../README.md) · [Project README](../../README.md)
+
 ## Container images (what gets deployed)
 
 ```bash

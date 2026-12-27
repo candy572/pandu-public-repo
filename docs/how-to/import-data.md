@@ -1,5 +1,7 @@
 # How to import data
 
+← [Documentation hub](../README.md) · [Project README](../../README.md)
+
 Every import needs **all four** files (decision A17): `agents.csv`, `employees.csv`, `connectors.csv` and `exemptions.csv`. An import **replaces the whole register atomically**. If anything fails (a missing column, non-UTF-8 text, a file that is too large), nothing changes.
 
 Reviewer decisions are kept for agents that are still in the new export. Decisions for agents that dropped out are deleted (decision D5). The import response reports both counts.

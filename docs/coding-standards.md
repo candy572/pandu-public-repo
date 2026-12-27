@@ -1,5 +1,7 @@
 # Coding standards
 
+← [Documentation hub](README.md) · [Project README](../README.md)
+
 These are the conventions this codebase follows. Most are enforced by a tool
 in CI. The rest are checked in review.
 
