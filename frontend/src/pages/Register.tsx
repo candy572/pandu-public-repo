@@ -86,8 +86,14 @@ export default function RegisterPage() {
                 <thead>
                   <tr>
                     {COLUMNS.map(([key, label]) => (
-                      <th key={key} onClick={() => toggleSort(key)} className="sortable">
-                        {label} {sort === key ? "▲" : sort === `-${key}` ? "▼" : ""}
+                      <th
+                        key={key}
+                        aria-sort={sort === key ? "ascending" : sort === `-${key}` ? "descending" : "none"}
+                      >
+                        {/* A real button so sorting works from the keyboard and screen readers. */}
+                        <button type="button" className="th-sort" onClick={() => toggleSort(key)}>
+                          {label} {sort === key ? "▲" : sort === `-${key}` ? "▼" : ""}
+                        </button>
                       </th>
                     ))}
                     <th>Band</th>

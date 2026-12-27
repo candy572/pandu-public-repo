@@ -48,7 +48,7 @@ code { font-size: 0.85em; }
 table { width: 100%; border-collapse: collapse; background: var(--card); font-size: 0.9rem; }
 th, td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { background: #f0f2f6; font-weight: 600; }
-th.sortable { cursor: pointer; user-select: none; }
+.th-sort { background: none; border: none; color: inherit; font: inherit; font-weight: 600; padding: 0; cursor: pointer; }
 td.num { text-align: right; font-variant-numeric: tabular-nums; }
 tr.total td { font-weight: 700; }
 

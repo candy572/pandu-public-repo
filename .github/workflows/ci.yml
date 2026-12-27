@@ -71,12 +71,28 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build images
         run: docker compose build
-      - name: Smoke test the stack
+      - name: Start the stack and check the live summary
         run: |
-          docker compose up -d
+          docker compose up -d --wait
           for i in $(seq 1 30); do curl -fs http://localhost:8080/api/summary > /tmp/live.json && break; sleep 3; done
           python3 -c "import json,sys; a=json.load(open('/tmp/live.json')); b=json.load(open('results/summary.json')); sys.exit(a!=b)"
-          docker compose down -v
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Browser end-to-end tests (Playwright, every screen)
+        run: |
+          pip install -r e2e/requirements.txt
+          python -m playwright install --with-deps chromium
+          pytest e2e -p no:cacheprovider
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: docs/screenshots/
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
       - name: Scan API image (Trivy, report only)
         uses: aquasecurity/trivy-action@0.28.0
         with:

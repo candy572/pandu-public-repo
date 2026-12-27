@@ -39,7 +39,7 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 def _read_upload(upload: UploadFile, limit_mb: int) -> bytes:
     content = upload.file.read(limit_mb * 1024 * 1024 + 1)
     if len(content) > limit_mb * 1024 * 1024:
-        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"{upload.filename} is larger than {limit_mb} MB")
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, f"{upload.filename} is larger than {limit_mb} MB")
     return content
 
 
