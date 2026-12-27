@@ -1,28 +1,49 @@
 # AI usage
 
-## Tools
+**In short:** the human owned the *what* and the *whether*: scope, quality bar, every
+product decision, and the push for deeper testing at each stage. **Claude Code** did most
+of the *typing*: code, tests and documentation, written under that direction and checked
+against independent evidence before it was accepted.
 
-- **Claude Code** (Anthropic, model Claude Opus 5.5), run in the terminal, wrote most of the
-  code, tests and docs, working phase by phase from `BUILD_SPEC.md`.
-- Claude Code plugins were installed in the session (superpowers, agent-skills, ponytail,
-  karpathy-guidelines and others). Their *practices* shaped the work (test-first rules,
-  smallest change that works, no over-engineering), but no plugin generated code on its own.
+## The human's role: direction, decisions and the quality bar
 
-## What the AI did
+AI output only became this project because a person kept steering it, rejected "done"
+when it wasn't, and made the calls the spec left open.
 
-| Area | AI contribution |
+| What the human did | Effect on the project |
 |---|---|
-| Spec review | Read the spec as a business analyst, listed ambiguities (README "Assumptions") |
-| Data profiling | Wrote throw-away scripts that counted every planted data problem before any rule was coded |
-| Rules engine | Wrote `backend/app/domain/` and one test class per BR-xx |
-| API, DB, UI | Wrote FastAPI routes, SQLAlchemy models, the Alembic migration and the React pages |
-| DevOps | Dockerfiles, compose, CI workflow |
-| Docs | README, architecture and UML (Mermaid), traceability table, how-to guides, test plan and report, `PROGRESS.md` |
-| Testing round | Asked the product owner 12 questions on ambiguities ([decisions](docs/assumptions-and-decisions.md)). Wrote an independent spec oracle, hostile API tests, Playwright browser tests and a mutation check |
+| **Set the engineering brief**: architecture, NFRs, logging, UML, tests, CI/CD, DevOps; no file over 500 lines; build incrementally; keep it simple; keep a progress file | Shaped the whole codebase: the layering, the 500-line limit, `PROGRESS.md`, the phased commits |
+| **Asked for a spec review before any code** (as business analyst and spec reviewer) | Data traps and ambiguities were found before the rules were written |
+| **Challenged the AI's silent assumptions**: *"You made assumptions and did not ask me. Grill me."* | Led to the 12 recorded [product-owner decisions](docs/assumptions-and-decisions.md) |
+| **Made the 12 product decisions**, two of which **overrode what the AI had built**: exemption expiry checked *before* unknown agent (D2), fractional seconds *accepted* (D11). Also chose PostgreSQL in Docker for testing (D9) and Compose on a VM for deployment (D10) | The rule behaviour, test setup and deploy target are the human's choices, not the AI's defaults |
+| **Rejected a "finished" build and asked for brutal manual and automation testing** against the spec | Found defects F1–F8, including a server deadlock and a search that matched everything |
+| **Asked for security, unit, integration and automation testing with Docker Hub tools**, and offered to install whatever was needed | Led to the 10-tool security suite, which found S1–S10, including 2 server crashes |
+| **Asked for How-to guides, coding standards, build and deploy docs**, then for a reviewer-first README | The [documentation hub](docs/README.md) and the [hands-on guide](docs/how-to/hands-on.md) |
+| **Chose and set up the tooling**: Claude Code, the plugins and skills, Docker | Set the working practices: test-first, smallest change, no over-engineering |
+| **Ran it hands-on** on their own laptop ([hands-on guide](docs/how-to/hands-on.md)) | A final check by a person, outside the AI's session |
 
-## How the output was checked
+Each round of *"not good enough yet, go deeper"* came from the human. The AI declared the
+work complete several times; every later round of testing, which found 18 real defects,
+started from a human request.
 
-AI output was not trusted until something independent agreed with it:
+## Claude Code's role: implementation under direction
+
+- **Tool:** Claude Code (Anthropic, model Claude Opus 5.5) in the terminal, with plugins
+  (superpowers, agent-skills, ponytail, karpathy-guidelines and others) whose *practices*
+  shaped the work. No plugin generated code on its own.
+
+| Area | What Claude Code wrote |
+|---|---|
+| Spec review | The ambiguity list and the data profile that the human reviewed |
+| Rules engine | `backend/app/domain/` and one test class per BR-xx |
+| API, DB, UI | FastAPI routes, SQLAlchemy models, the Alembic migration, the React pages |
+| DevOps | Dockerfiles, compose files, CI workflow, test and scan scripts |
+| Testing | The spec oracle, hostile API tests, Playwright tests, mutation check, the security tool setup |
+| Docs | README, architecture and UML, how-to guides, test documents, `PROGRESS.md` |
+
+## How the AI's output was checked
+
+Nothing the AI produced was trusted until something independent agreed with it:
 
 1. **Data first.** Before coding, a separate script profiled the CSVs: 311 rows, 300 unique
    ids, 11 duplicates, and the traps (AGT-0219 and AGT-0153 where the *earlier* row wins,
@@ -45,18 +66,18 @@ AI output was not trusted until something independent agreed with it:
    ([test report](docs/testing/test-report.md#mutation-check)).
 8. **Hostile and browser testing found 8 real defects** (F1–F8) that the first test suite
    had missed. Two were serious: concurrent imports deadlocked the server, and a search
-   for `%` matched every agent. All are fixed with regression tests
-   ([test report](docs/testing/test-report.md)).
-9. **Dependency audit** (`pip-audit`, `npm audit`) found known CVEs in the first set of pins
-   (starlette, python-multipart, react-router). All were upgraded to patched versions and the
-   full suite re-run.
+   for `%` matched every agent ([test report](docs/testing/test-report.md)).
+9. **Security tools found 10 more** (S1–S10), including two server crashes from API fuzzing
+   and a root nginx image with 80 fixable CVEs ([security testing](docs/testing/security-testing.md)).
+10. **Dependency audit** (`pip-audit`, `npm audit`) found known CVEs in the first set of pins.
+    All were upgraded and the full suite re-run.
 
-## Where I would be careful
+## Where to be careful
 
-- The assumptions in README section 8 are judgement calls. Most were confirmed with the
-  product owner. A different reading of #7 (counting unknown connectors) or #13
-  (exemption check order: the PO chose "expired first", where BR-14's wording leans the
-  other way) would change `issue_counts` or `exemption_issue_counts`.
-- The oracle was also written by the AI. It is independent in *style*, not in *authorship*.
-  So a misreading of the spec shared by both would not be caught. The golden values were
+- The assumptions in the README are judgement calls; most were confirmed by the product
+  owner. A different reading of #7 (counting unknown connectors) or #14 (exemption check
+  order: the PO chose "expired first", where BR-14's wording leans the other way) would
+  change `issue_counts` or `exemption_issue_counts`.
+- The oracle was also written by the AI. It is independent in *style*, not in *authorship*,
+  so a misreading of the spec shared by both would not be caught. The golden values were
   therefore also checked by hand (point 3).
