@@ -19,9 +19,9 @@
 | 0 | Repo skeleton, progress file, data copied to `data/` | ✅ done |
 | 1 | Domain rules engine (`backend/app/domain/`) + unit tests per BR | ✅ done (118 tests) |
 | 2 | CLI + `results/summary.json` generated from supplied data | ✅ done |
-| 3 | Persistence: SQLAlchemy models + Alembic migration + import service | ⏳ next |
-| 4 | REST API (FastAPI) + API tests | ⬜ |
-| 5 | Front end (React/Vite/TS): dashboard, register, detail, queue, data quality, import | ⬜ |
+| 3 | Persistence: SQLAlchemy models + Alembic migration + import service | ✅ done |
+| 4 | REST API (FastAPI) + API tests | ✅ done (131 tests, 97% cov) |
+| 5 | Front end (React/Vite/TS): dashboard, register, detail, queue, data quality, import | ⏳ next |
 | 6 | DevOps: Dockerfiles, docker-compose, GitHub Actions CI | ⬜ |
 | 7 | Docs: README, architecture + UML (Mermaid), business-rule traceability, AI_USAGE | ⬜ |
 

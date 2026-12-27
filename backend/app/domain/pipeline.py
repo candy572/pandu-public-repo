@@ -101,6 +101,8 @@ def run_pipeline(
     )
     return PipelineResult(
         rows_in_file=rows_in_file,
+        file_row_counts={"agents": rows_in_file, "employees": len(employees_rows),
+                         "connectors": len(connectors_rows), "exemptions": len(exemptions_rows)},
         duplicate_rows_removed=duplicates,
         rejected_rows=rejected,
         agents=results,

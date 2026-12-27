@@ -1,0 +1,158 @@
+"""REST endpoints (spec section 4.3). Thin: validate, call a service, map to schemas."""
+
+from __future__ import annotations
+
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import Response
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.schemas import (
+    AgentDetail,
+    AgentListItem,
+    AgentPage,
+    DataQualityOut,
+    DecisionIn,
+    DecisionOut,
+    ExemptionOut,
+    ImportOut,
+    QueueItem,
+)
+from app.config import Settings, get_settings
+from app.db.models import Exemption
+from app.db.session import get_session
+from app.domain.csv_io import CsvFormatError
+from app.services import register_service as register
+from app.services.import_service import import_files, latest_run
+
+router = APIRouter(prefix="/api")
+SessionDep = Annotated[Session, Depends(get_session)]
+SettingsDep = Annotated[Settings, Depends(get_settings)]
+
+
+async def _read_upload(upload: UploadFile, limit_mb: int) -> bytes:
+    content = await upload.read(limit_mb * 1024 * 1024 + 1)
+    if len(content) > limit_mb * 1024 * 1024:
+        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"{upload.filename} is larger than {limit_mb} MB")
+    return content
+
+
+@router.get("/health", tags=["ops"])
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@router.post("/imports", response_model=ImportOut, status_code=status.HTTP_201_CREATED, tags=["imports"])
+async def create_import(
+    session: SessionDep,
+    settings: SettingsDep,
+    agents: Annotated[UploadFile, File(description="agents.csv")],
+    employees: Annotated[UploadFile, File(description="employees.csv")],
+    connectors: Annotated[UploadFile, File(description="connectors.csv")],
+    exemptions: Annotated[UploadFile, File(description="exemptions.csv")],
+) -> dict[str, Any]:
+    """US-1: upload the four exports; replaces the register, keeps decisions (BR-21)."""
+    uploads = {"agents": agents, "employees": employees, "connectors": connectors, "exemptions": exemptions}
+    files = {kind: await _read_upload(upload, settings.max_upload_mb) for kind, upload in uploads.items()}
+    try:
+        return import_files(session, files, settings)
+    except CsvFormatError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+
+
+@router.get("/imports/latest", response_model=DataQualityOut, tags=["imports"])
+def data_quality(session: SessionDep) -> dict[str, Any]:
+    """Data quality page: rows read, duplicates, issue counts, exemption problems."""
+    run = latest_run(session)
+    if run is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No data imported yet")
+    summary = run.summary
+    exemptions = session.scalars(select(Exemption).order_by(Exemption.id))
+    return {
+        "import_id": run.id, "imported_at": run.imported_at, "file_row_counts": run.file_row_counts,
+        "rows_in_file": summary["rows_in_file"], "duplicate_rows_removed": summary["duplicate_rows_removed"],
+        "agents_in_register": summary["agents_in_register"], "rejected_rows": run.rejected_rows,
+        "issue_counts": summary["issue_counts"], "exemption_issue_counts": summary["exemption_issue_counts"],
+        "valid_exemptions": summary["valid_exemptions"],
+        "exemptions": [ExemptionOut.model_validate(e) for e in exemptions],
+    }
+
+
+@router.get("/agents", response_model=AgentPage, tags=["agents"])
+def list_agents(
+    session: SessionDep,
+    stage: str | None = None,
+    risk_band: str | None = None,
+    owner_status: str | None = None,
+    environment: str | None = None,
+    q: Annotated[str | None, Query(max_length=200, description="free text search")] = None,
+    in_queue: bool | None = None,
+    sort: Annotated[str, Query(pattern="^-?[a-z_]+$")] = "agent_id",
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=500)] = 50,
+) -> AgentPage:
+    """US-2/US-3: register with filters, search, sorting ('-risk_score' = descending) and paging."""
+    filters = register.AgentFilters(stage, risk_band, owner_status, environment, q, in_queue)
+    items, total = register.list_agents(session, filters, sort.lstrip("-"), sort.startswith("-"), page, page_size)
+    return AgentPage(items=[AgentListItem.model_validate(a) for a in items], total=total, page=page,
+                     page_size=page_size)
+
+
+@router.get("/agents/{agent_id}", response_model=AgentDetail, tags=["agents"])
+def get_agent(agent_id: str, session: SessionDep) -> AgentDetail:
+    """US-4/US-7: one agent with score breakdown, issues, recipients and decision history."""
+    agent = register.get_agent(session, agent_id)
+    if agent is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Agent {agent_id} not found")
+    history = [DecisionOut.model_validate(d) for d in register.decision_history(session, agent.agent_id)]
+    detail = AgentDetail.model_validate(agent)
+    detail.exemptions = [ExemptionOut.model_validate(e) for e in register.agent_exemptions(session, agent.agent_id)]
+    detail.decision_history = history
+    detail.current_decision = history[0] if history else None
+    return detail
+
+
+@router.get("/review-queue", response_model=list[QueueItem], tags=["review"])
+def review_queue(session: SessionDep, include_decided: bool = False) -> list[QueueItem]:
+    """US-5: the queue in BR-20 order; decided agents are hidden unless asked for."""
+    return [
+        QueueItem(rank=agent.queue_rank or 0, agent=AgentListItem.model_validate(agent),
+                  queue_reasons=agent.queue_reasons,
+                  decision=DecisionOut.model_validate(decision) if decision else None)
+        for agent, decision in register.review_queue(session, include_decided)
+    ]
+
+
+@router.post("/agents/{agent_id}/decision", response_model=DecisionOut, status_code=status.HTTP_201_CREATED,
+             tags=["review"])
+def record_decision(agent_id: str, body: DecisionIn, session: SessionDep) -> DecisionOut:
+    """US-5/BR-21: record Keep, Disable or Retire with reviewer and timestamp."""
+    agent = register.get_agent(session, agent_id)
+    if agent is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Agent {agent_id} not found")
+    try:
+        row = register.record_decision(session, agent, body.decision, body.reviewer, body.note)
+    except register.DecisionError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+    return DecisionOut.model_validate(row)
+
+
+@router.get("/summary", tags=["reporting"])
+def summary(session: SessionDep) -> dict[str, Any]:
+    """US-6 / section 8: the summary JSON exactly, as computed at import time."""
+    run = latest_run(session)
+    if run is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No data imported yet")
+    return run.summary
+
+
+@router.get("/exports/register.csv", tags=["reporting"])
+def export_register(session: SessionDep) -> Response:
+    """US-8: download the cleaned register."""
+    return Response(
+        content=register.export_register_csv(session),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="register.csv"'},
+    )

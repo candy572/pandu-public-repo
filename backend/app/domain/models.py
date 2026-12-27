@@ -150,6 +150,7 @@ class PipelineResult:
     """Everything one import produces."""
 
     rows_in_file: int
+    file_row_counts: dict[str, int]
     duplicate_rows_removed: int
     rejected_rows: list[dict[str, str]]
     agents: list[AgentResult]
