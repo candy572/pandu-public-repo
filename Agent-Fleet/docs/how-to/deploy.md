@@ -21,7 +21,8 @@ Internet / intranet ──HTTPS──► reverse proxy (Caddy / nginx, :443)
 
 ```bash
 sudo mkdir -p /opt/fleetwatch && sudo chown $USER /opt/fleetwatch
-git clone <repo-url> /opt/fleetwatch && cd /opt/fleetwatch
+git clone https://github.com/candy572/pandu-public-repo.git /opt/fleetwatch-repo
+ln -s /opt/fleetwatch-repo/Agent-Fleet /opt/fleetwatch && cd /opt/fleetwatch
 git checkout v1.0.0                       # deploy a tag, not a moving branch
 cp .env.example .env && chmod 600 .env
 ```

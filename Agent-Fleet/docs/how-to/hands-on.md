@@ -18,8 +18,8 @@ first run downloads about 3 GB of images; later runs are quick.
 ## Step 1. Get the code and start the app
 
 ```powershell
-git clone <this-repo> fleetwatch
-cd fleetwatch
+git clone https://github.com/candy572/pandu-public-repo.git
+cd pandu-public-repo\Agent-Fleet
 docker compose up -d --build --wait     # ~2 min first time; ends when all 3 containers are healthy
 docker compose ps                       # db, api, web: all "healthy"
 ```

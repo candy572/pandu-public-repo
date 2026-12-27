@@ -1,0 +1,13 @@
+# gitleaks config: default rules, minus folders that hold third-party or generated files.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "dependencies and generated output, not project source"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)\.venv/''',
+  '''(^|/)reports/''',
+  '''(^|/)frontend/dist/''',
+  '''(^|/)exercise-1-agent-fleet-register/''',
+]

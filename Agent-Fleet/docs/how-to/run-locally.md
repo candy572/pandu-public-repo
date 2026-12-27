@@ -7,7 +7,7 @@
 You need Docker Desktop or Docker Engine with Compose v2.
 
 ```bash
-git clone <repo-url> fleetwatch && cd fleetwatch
+git clone https://github.com/candy572/pandu-public-repo.git && cd pandu-public-repo/Agent-Fleet
 cp .env.example .env          # optional: every value has a default
 docker compose up --build     # first run takes ~2 minutes
 ```

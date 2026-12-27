@@ -30,7 +30,7 @@
 | §4.4 Web UI: 5 screens | E2E, screenshots in `docs/screenshots/` | ✅ |
 | §4.5 Tests for the rules and edge cases | One test class per BR; boundaries parametrised; oracle | ✅ |
 | §4.6 One command | `docker compose up --build`: 3 healthy containers, data auto-imported | ✅ |
-| §4.7 CI | `.github/workflows/ci.yml` (backend on PG, frontend, images + E2E + Trivy) | ✅ (not run on GitHub yet: nothing pushed) |
+| §4.7 CI | `.github/workflows/agent-fleet-ci.yml` (repo root) (backend on PG, frontend, images + E2E + Trivy) | ✅ (not run on GitHub yet: nothing pushed) |
 | §4.8 `results/summary.json` | CI diff step, golden test, live comparison | ✅ |
 | BR-01..BR-24 | See [business-rules.md](../business-rules.md) | ✅ |
 | §7 Screens, every listed element | E2E + manual | ✅ |

@@ -16,10 +16,13 @@ x-dynamic: &dynamic
   networks: [app]
 
 services:
-  gitleaks:          # secrets in the whole git history
+  gitleaks:          # secrets in this project's files (tracked or not, minus dependencies)
     image: zricethezav/gitleaks:v8.21.2
-    volumes: [".:/repo:ro"]
-    command: ["git", "/repo", "--no-banner", "--redact"]
+    # Agent-Fleet/ lives inside a larger repo, so the project folder is scanned rather than
+    # the whole repo's history. Full-history scan: see docs/testing/security-testing.md.
+    volumes: [".:/src:ro"]
+    working_dir: /src
+    command: ["dir", ".", "--no-banner", "--redact", "--config", ".gitleaks.toml"]
 
   semgrep:           # SAST: Python, React, OWASP Top 10, Dockerfiles, GitHub Actions
     image: semgrep/semgrep:1.99.0

@@ -39,13 +39,15 @@ cd backend && pip install -r requirements.txt        # runtime only
 cd backend && pip install -r requirements-dev.txt    # + test / lint tools
 ```
 
-## The CI pipeline (`.github/workflows/ci.yml`)
+## The CI pipeline (`.github/workflows/agent-fleet-ci.yml` at the repo root)
+
+The project is the `Agent-Fleet/` folder of a larger repo, so the workflow lives at the repo root (the only place GitHub reads workflows), runs with `working-directory: Agent-Fleet`, and triggers only on changes under `Agent-Fleet/`.
 
 Runs on every push and pull request:
 
 1. **backend**: ruff, then pytest with coverage on a PostgreSQL 16 service. It then checks that `app.cli summary` equals the committed `results/summary.json`, and runs pip-audit.
 2. **frontend**: `npm ci`, then vitest, then `npm run build`, then `npm audit`.
-3. **security**: gitleaks (full history), semgrep, hadolint, trivy-config and trivy-fs from `docker-compose.security.yml`.
+3. **security**: gitleaks (every file in `Agent-Fleet/`), semgrep, hadolint, trivy-config and trivy-fs from `docker-compose.security.yml`.
 4. **images** (needs 1–3): `docker compose build`, then start the stack and check that the live `/api/summary` equals `results/summary.json`. Then it runs the Playwright browser tests, Schemathesis, OWASP ZAP (baseline and active API scan), k6 and a Trivy image scan that fails on fixable HIGH/CRITICAL CVEs. Screenshots and security reports are uploaded as artifacts.
 
 Every GitHub Action is pinned to a commit SHA.

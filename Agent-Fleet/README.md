@@ -43,7 +43,8 @@ output is [`results/summary.json`](results/summary.json).
 You need **Docker Desktop** and **Git**. Nothing else.
 
 ```bash
-git clone <this-repo> fleetwatch && cd fleetwatch
+git clone https://github.com/candy572/pandu-public-repo.git
+cd pandu-public-repo/Agent-Fleet           # the project lives in this sub-folder
 docker compose up -d --build --wait        # db + api + web, all healthy; data imported automatically
 ```
 
@@ -153,7 +154,7 @@ docs/             architecture + UML · how-to guides · standards · testing do
 scripts/          test-backend.{sh,ps1} · security-scan.{sh,ps1}
 docker-compose.yml           one-command stack        docker-compose.prod.yml      production override
 docker-compose.test.yml      Docker-only test runners docker-compose.security.yml  10 security/fuzz/load tools
-.github/workflows/ci.yml     backend · frontend · security · images (+ E2E, fuzz, ZAP, k6, Trivy)
+../.github/workflows/agent-fleet-ci.yml   (repo root) backend · frontend · security · images (+ E2E, fuzz, ZAP, k6, Trivy)
 ```
 </details>
 

@@ -19,7 +19,7 @@ Reports go to `reports/` (git-ignored). `reports/<tool>.log` holds each tool's o
 
 | Service | Image | Kind | Attacks / checks | Fails when |
 |---|---|---|---|---|
-| `gitleaks` | `zricethezav/gitleaks:v8.21.2` | Secrets | Every commit in the git history for keys, tokens, passwords | Any leak |
+| `gitleaks` | `zricethezav/gitleaks:v8.21.2` | Secrets | Every file in `Agent-Fleet/` (dependencies excluded via `.gitleaks.toml`) for keys, tokens, passwords. For the whole repo's history run `docker run --rm -v "$PWD/..:/repo:ro" zricethezav/gitleaks:v8.21.2 git /repo` | Any leak |
 | `semgrep` | `semgrep/semgrep:1.99.0` | SAST | 275 rules: Python, React, OWASP Top 10, Dockerfile, GitHub Actions | Any finding |
 | `hadolint` | `hadolint/hadolint:v2.12.0-alpine` | Lint | Dockerfile best practices | Any warning |
 | `trivy-config` | `aquasec/trivy:0.58.1` | IaC | Dockerfiles, compose, workflow misconfiguration (root user, no healthcheck …) | Any failure |
@@ -36,7 +36,7 @@ Tests that live in the Python suite also cover security behaviour (`backend/test
 
 | Tool | Result |
 |---|---|
-| gitleaks | ✅ 0 leaks in 8 commits |
+| gitleaks | ✅ 0 leaks in `Agent-Fleet/` (its 8 commits of history were also clean before it moved into this repo) |
 | semgrep | ✅ 0 findings (275 rules, 102 files), after fixing S1 and S2 |
 | hadolint | ✅ clean |
 | trivy-config | ✅ 0 failures, after S3 |
