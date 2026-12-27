@@ -1,0 +1,93 @@
+# Security, fuzz and load testing with pinned images from Docker Hub. Nothing to install.
+#
+#   Static (no stack needed):  gitleaks  semgrep  hadolint  trivy-config  trivy-fs
+#   Images (after a build):    trivy-images
+#   Dynamic (stack running):   schemathesis  zap-baseline  zap-api  k6
+#
+# One tool:   docker compose -f docker-compose.security.yml run --rm <service>
+# All tools:  ./scripts/security-scan.sh   (Windows: .\scripts\security-scan.ps1)
+# Reports are written to ./reports/ (git-ignored). See docs/testing/security-testing.md.
+#
+# The dynamic tools import files and record decisions: use a disposable stack and
+# reset it afterwards with `docker compose down -v`.
+name: fleetwatch-security
+
+x-dynamic: &dynamic
+  networks: [app]
+
+services:
+  gitleaks:          # secrets in the whole git history
+    image: zricethezav/gitleaks:v8.21.2
+    volumes: [".:/repo:ro"]
+    command: ["git", "/repo", "--no-banner", "--redact"]
+
+  semgrep:           # SAST: Python, React, OWASP Top 10, Dockerfiles, GitHub Actions
+    image: semgrep/semgrep:1.99.0
+    volumes: [".:/src:ro"]
+    working_dir: /src
+    command: ["semgrep", "scan", "--config", "p/python", "--config", "p/react", "--config", "p/owasp-top-ten",
+              "--config", "p/dockerfile", "--config", "p/github-actions", "--metrics", "off", "--error",
+              "--exclude", "node_modules", "--exclude", ".venv", "--exclude", "reports", "."]
+
+  hadolint:          # Dockerfile best practices
+    image: hadolint/hadolint:v2.12.0-alpine
+    volumes: [".:/src:ro"]
+    command: ["hadolint", "/src/backend/Dockerfile", "/src/frontend/Dockerfile"]
+
+  trivy-config:      # misconfiguration in Dockerfiles, compose and the CI workflow
+    image: aquasec/trivy:0.58.1
+    volumes: [".:/src:ro", "trivy-cache:/root/.cache"]
+    command: ["config", "--exit-code", "1", "/src"]
+
+  trivy-fs:          # known CVEs in the pinned dependencies (requirements*.txt, package-lock.json)
+    image: aquasec/trivy:0.58.1
+    volumes: [".:/src:ro", "trivy-cache:/root/.cache"]
+    command: ["fs", "--scanners", "vuln,secret", "--severity", "HIGH,CRITICAL", "--exit-code", "1",
+              "--skip-dirs", "/src/frontend/node_modules", "--skip-dirs", "/src/backend/.venv", "/src"]
+
+  trivy-images:      # OS + library CVEs in the built images; fails only on CVEs that have a fix
+    image: aquasec/trivy:0.58.1
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock", "trivy-cache:/root/.cache"]
+    entrypoint: ["sh", "-c"]
+    command: ["trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 fleetwatch-api &&
+               trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 fleetwatch-web"]
+
+  schemathesis:      # property-based API fuzzing generated from the OpenAPI schema
+    <<: *dynamic
+    image: schemathesis/schemathesis:4.36.5
+    volumes: ["./reports:/reports"]
+    # positive_data_acceptance is skipped: business rules (Keep note >= 10 chars, UTF-8 CSV)
+    # legitimately reject some schema-valid requests.
+    command: ["run", "http://api:8000/openapi.json", "--checks", "all",
+              "--exclude-checks", "positive_data_acceptance", "--max-examples", "100", "--workers", "4",
+              "--suppress-health-check", "all", "--report", "junit", "--report-dir", "/reports/schemathesis"]
+
+  zap-baseline:      # OWASP ZAP passive scan of the web UI (headers, cookies, info leaks)
+    <<: *dynamic
+    image: zaproxy/zap-stable:2.17.1
+    user: root
+    volumes: ["./reports/zap:/zap/wrk:rw"]
+    command: ["zap-baseline.py", "-t", "http://web:8080", "-r", "baseline.html", "-J", "baseline.json", "-I"]
+
+  zap-api:           # OWASP ZAP active attack scan of every API operation (SQLi, XSS, traversal, ...)
+    <<: *dynamic
+    image: zaproxy/zap-stable:2.17.1
+    user: root
+    volumes: ["./reports/zap:/zap/wrk:rw"]
+    command: ["zap-api-scan.py", "-t", "http://api:8000/openapi.json", "-f", "openapi",
+              "-r", "api-scan.html", "-J", "api-scan.json", "-I"]
+
+  k6:                # load: 50 reviewers browsing while imports run; fails on broken thresholds
+    <<: *dynamic
+    image: grafana/k6:1.4.2
+    volumes: ["./perf:/perf:ro", "./data:/data:ro"]
+    environment: {BASE_URL: "http://web:8080"}
+    command: ["run", "/perf/load.js"]
+
+networks:
+  app:
+    name: fleetwatch_default   # the network of the main docker-compose.yml stack
+    external: true
+
+volumes:
+  trivy-cache:

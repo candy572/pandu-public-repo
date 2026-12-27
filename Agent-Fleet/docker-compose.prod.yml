@@ -1,0 +1,14 @@
+# Production override for a single VM behind a TLS reverse proxy (docs/how-to/deploy.md).
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --wait
+services:
+  db:
+    restart: unless-stopped
+  api:
+    restart: unless-stopped
+    ports: !reset []                      # the API is reachable only through the web container
+    environment:
+      AUTO_IMPORT_DIR: ""                 # imports go through the UI / API in production
+  web:
+    restart: unless-stopped
+    ports: !override
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"  # only the local reverse proxy can reach it
