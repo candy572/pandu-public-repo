@@ -106,12 +106,13 @@ sequenceDiagram
     A->>UI: choose 4 CSV files, Import
     UI->>R: POST /api/imports (multipart)
     R->>R: size limit per file (MAX_UPLOAD_MB)
-    R->>S: import_files(session, files)
+    R->>S: import_files(session, files)  (sync endpoint, runs in thread pool)
     S->>P: run_pipeline_from_bytes(files, settings)
     P->>P: read_csv (headers checked) → dedupe (BR-02)
     P->>P: clean (BR-01, 03–09) → owner (BR-10) → ladder (BR-11–14)
     P->>P: score (BR-15–17) → notices (BR-18) → queue (BR-19–20) → summary
     P-->>S: PipelineResult
+    S->>DB: pg_advisory_xact_lock (serialise concurrent imports)
     S->>DB: delete decisions of agents no longer exported (BR-21)
     S->>DB: replace agents + exemptions, insert import_run(summary)
     S-->>R: counts
@@ -227,6 +228,10 @@ agents are stored too, so the data quality page can show them.
 | `Decimal` + `ROUND_HALF_UP` for money and averages | Python's `round()` is banker's rounding; the spec says half up |
 | Thresholds and points as module constants next to their rule | The interview asks to "change one rule live": each rule is one obvious edit plus one test |
 | No UI component/chart library | Six screens do not need one; fewer dependencies to pin and audit |
+| `/api/summary` is exactly §8; dashboard extras come from `/api/dashboard` | §8 forbids extra keys, but §7 asks for total dollars on the dashboard |
+| Import endpoint is a *sync* FastAPI route | The import is blocking DB work. As `async`, it blocked the event loop and two concurrent uploads deadlocked on the lock (defect F7) |
+| PostgreSQL advisory lock around the import | Delete-and-insert from two uploads must not interleave. The lock is transaction-scoped, so it is released on commit or rollback |
+| Enum-typed query parameters | `?stage=Bogus` returns 422 instead of a silent empty table (F4) |
 
 ## 9. Non-functional concerns
 
@@ -237,5 +242,6 @@ agents are stored too, so the data quality page can show them.
 | Logging | One format to stdout (`app/logging_config.py`); every request logged with id, status and duration; `X-Request-ID` echoed |
 | Errors | Unhandled exceptions return a generic 500; the stack trace stays in the log |
 | Configuration | Environment variables with safe defaults (`app/config.py`, `.env.example`) |
-| Security | No secrets committed; upload size limit; CORS allow-list; CSV export guards against formula injection; nginx security headers; non-root API container; pip-audit, npm audit and Trivy in CI |
+| Concurrency | Imports serialised by an advisory lock; reads are unaffected; tested with parallel uploads on PostgreSQL |
+| Security | No secrets committed; upload size limit; CORS allow-list; CSV export guards against formula injection; LIKE wildcards escaped in search; nginx security headers; non-root API container; pip-audit, npm audit and Trivy in CI |
 | Reproducibility | All dependencies pinned (`requirements*.txt`, `package-lock.json`); migrations via Alembic |

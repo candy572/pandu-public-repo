@@ -17,7 +17,8 @@
 | Rules engine | Wrote `backend/app/domain/` and one test class per BR-xx |
 | API, DB, UI | Wrote FastAPI routes, SQLAlchemy models, the Alembic migration and the React pages |
 | DevOps | Dockerfiles, compose, CI workflow |
-| Docs | README, architecture and UML (Mermaid), traceability table, `PROGRESS.md` |
+| Docs | README, architecture and UML (Mermaid), traceability table, how-to guides, test plan and report, `PROGRESS.md` |
+| Testing round | Asked the product owner 12 questions on ambiguities ([decisions](docs/assumptions-and-decisions.md)). Wrote an independent spec oracle, hostile API tests, Playwright browser tests and a mutation check |
 
 ## How the output was checked
 
@@ -36,12 +37,26 @@ AI output was not trusted until something independent agreed with it:
    pipeline output and to the live API (`test_api.py`, and the CI smoke test).
 5. **Running it for real** found a bug the unit tests missed: `alembic` could not import `app`
    from the command line (missing `prepend_sys_path`). Fixed in `alembic.ini`.
-6. **Dependency audit** (`pip-audit`, `npm audit`) found known CVEs in the first set of pins
+6. **An independent oracle.** `backend/tests/spec_oracle.py` re-implements §6 from the
+   spec text in a different, naive style. It must agree with the engine on the real data
+   and on 300 random dirty packs, and through the live stack on 5 more packs.
+7. **Mutation check.** 8 bugs were planted in the rules, one at a time. The oracle tests
+   caught all 7 that can change behaviour; the 8th is provably equivalent
+   ([test report](docs/testing/test-report.md#mutation-check)).
+8. **Hostile and browser testing found 8 real defects** (F1–F8) that the first test suite
+   had missed. Two were serious: concurrent imports deadlocked the server, and a search
+   for `%` matched every agent. All are fixed with regression tests
+   ([test report](docs/testing/test-report.md)).
+9. **Dependency audit** (`pip-audit`, `npm audit`) found known CVEs in the first set of pins
    (starlette, python-multipart, react-router). All were upgraded to patched versions and the
    full suite re-run.
 
 ## Where I would be careful
 
-- The assumptions in README section 8 are judgement calls. A different reading of #7
-  (counting unknown connectors) or #13 (exemption check order) would change `issue_counts`
-  or `exemption_issue_counts`.
+- The assumptions in README section 8 are judgement calls. Most were confirmed with the
+  product owner. A different reading of #7 (counting unknown connectors) or #13
+  (exemption check order: the PO chose "expired first", where BR-14's wording leans the
+  other way) would change `issue_counts` or `exemption_issue_counts`.
+- The oracle was also written by the AI. It is independent in *style*, not in *authorship*.
+  So a misreading of the spec shared by both would not be caught. The golden values were
+  therefore also checked by hand (point 3).

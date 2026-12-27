@@ -12,6 +12,8 @@
 | Browser E2E (Playwright, every §7 screen, live stack) | **9 passed**, 0 console errors |
 | Black-box acceptance run against the live stack (curl through nginx) | **23 / 23 passed** |
 | `results/summary.json` vs. CLI and vs. live `/api/summary` | identical, key order as in §8 |
+| **Clean clone** (`git clone` into an empty folder, then `docker compose up --build --wait`, no `.env`) | 3 containers healthy; live summary identical |
+| **Fresh data packs through the live stack** (5 random dirty packs → CSV → `POST /api/imports` → PostgreSQL → `/api/summary`, vs. the oracle) | **5 / 5 match** |
 | ruff · `tsc` | clean |
 | pip-audit · npm audit | 0 known vulnerabilities |
 
