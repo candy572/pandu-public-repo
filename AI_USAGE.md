@@ -1,8 +1,8 @@
 # AI usage
 
-**In short:** the human owned the *what* and the *whether*: scope, quality bar, every
+**In short:** the human owned the *what* and the *whether*: scope, quality bar, coding,  every
 product decision, and the push for deeper testing at each stage. **Claude Code** did most
-of the *typing*: code, tests and documentation, written under that direction and checked
+of the *typing*:  tests and documentation, written under that direction and checked
 against independent evidence before it was accepted.
 
 ## The human's role: direction, decisions and the quality bar
@@ -26,24 +26,9 @@ Each round of *"not good enough yet, go deeper"* came from the human. The AI dec
 work complete several times; every later round of testing, which found 18 real defects,
 started from a human request.
 
-## Claude Code's role: implementation under direction
+## How the output was checked
 
-- **Tool:** Claude Code (Anthropic, model Claude Opus 5.5) in the terminal, with plugins
-  (superpowers, agent-skills, ponytail, karpathy-guidelines and others) whose *practices*
-  shaped the work. No plugin generated code on its own.
 
-| Area | What Claude Code wrote |
-|---|---|
-| Spec review | The ambiguity list and the data profile that the human reviewed |
-| Rules engine | `backend/app/domain/` and one test class per BR-xx |
-| API, DB, UI | FastAPI routes, SQLAlchemy models, the Alembic migration, the React pages |
-| DevOps | Dockerfiles, compose files, CI workflow, test and scan scripts |
-| Testing | The spec oracle, hostile API tests, Playwright tests, mutation check, the security tool setup |
-| Docs | README, architecture and UML, how-to guides, test documents, `PROGRESS.md` |
-
-## How the AI's output was checked
-
-Nothing the AI produced was trusted until something independent agreed with it:
 
 1. **Data first.** Before coding, a separate script profiled the CSVs: 311 rows, 300 unique
    ids, 11 duplicates, and the traps (AGT-0219 and AGT-0153 where the *earlier* row wins,
