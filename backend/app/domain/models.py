@@ -10,10 +10,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
-from enum import Enum
+from enum import StrEnum
 
 
-class Stage(str, Enum):
+class Stage(StrEnum):
     """Inactivity ladder stages (BR-13, BR-14, BR-11)."""
 
     ACTIVE = "Active"
@@ -25,7 +25,7 @@ class Stage(str, Enum):
     DATA_ISSUE = "Data issue"
 
 
-class RiskBand(str, Enum):
+class RiskBand(StrEnum):
     """Risk bands (BR-16), declared from lowest to highest."""
 
     LOW = "Low"
@@ -34,7 +34,7 @@ class RiskBand(str, Enum):
     CRITICAL = "Critical"
 
 
-class OwnerStatus(str, Enum):
+class OwnerStatus(StrEnum):
     """Owner status derived from the HR directory (BR-10)."""
 
     ACTIVE = "Active"
@@ -42,7 +42,7 @@ class OwnerStatus(str, Enum):
     UNKNOWN = "Unknown"
 
 
-class ExemptionStatus(str, Enum):
+class ExemptionStatus(StrEnum):
     """Outcome of checking one exemption row (BR-14)."""
 
     VALID = "VALID"
@@ -50,7 +50,7 @@ class ExemptionStatus(str, Enum):
     UNKNOWN_AGENT = "EXEMPTION_UNKNOWN_AGENT"
 
 
-class Decision(str, Enum):
+class Decision(StrEnum):
     """Reviewer decisions (BR-21)."""
 
     KEEP = "Keep"

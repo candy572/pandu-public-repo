@@ -59,7 +59,7 @@ async def create_import(
     try:
         return import_files(session, files, settings)
     except CsvFormatError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
 
 
 @router.get("/imports/latest", response_model=DataQualityOut, tags=["imports"])
@@ -135,7 +135,7 @@ def record_decision(agent_id: str, body: DecisionIn, session: SessionDep) -> Dec
     try:
         row = register.record_decision(session, agent, body.decision, body.reviewer, body.note)
     except register.DecisionError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
     return DecisionOut.model_validate(row)
 
 

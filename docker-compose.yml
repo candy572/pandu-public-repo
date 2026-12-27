@@ -1,0 +1,46 @@
+# One command: `docker compose up --build`, then open http://localhost:8080
+# Values come from .env when present (see .env.example); defaults work for local use.
+name: fleetwatch
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fleetwatch}
+      POSTGRES_USER: ${POSTGRES_USER:-fleetwatch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fleetwatch}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fleetwatch} -d ${POSTGRES_DB:-fleetwatch}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-fleetwatch}:${POSTGRES_PASSWORD:-fleetwatch}@db:5432/${POSTGRES_DB:-fleetwatch}
+      AS_OF_DATE: ${AS_OF_DATE:-2026-12-15}
+      CREDIT_PRICE_USD: ${CREDIT_PRICE_USD:-0.01}
+      GOVERNANCE_MAILBOX: ${GOVERNANCE_MAILBOX:-ai-governance@kestrelridge.example}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      AUTO_IMPORT_DIR: ${AUTO_IMPORT_DIR:-/data}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+    volumes:
+      - ./data:/data:ro
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
