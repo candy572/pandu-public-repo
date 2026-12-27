@@ -21,8 +21,8 @@
 | 2 | CLI + `results/summary.json` generated from supplied data | ✅ done |
 | 3 | Persistence: SQLAlchemy models + Alembic migration + import service | ✅ done |
 | 4 | REST API (FastAPI) + API tests | ✅ done (131 tests, 97% cov) |
-| 5 | Front end (React/Vite/TS): dashboard, register, detail, queue, data quality, import | ⏳ next |
-| 6 | DevOps: Dockerfiles, docker-compose, GitHub Actions CI | ⬜ |
+| 5 | Front end (React/Vite/TS): dashboard, register, detail, queue, data quality, import | ✅ done |
+| 6 | DevOps: Dockerfiles, docker-compose, GitHub Actions CI | ⏳ next |
 | 7 | Docs: README, architecture + UML (Mermaid), business-rule traceability, AI_USAGE | ⬜ |
 
 ## Key decisions (do not re-litigate)
